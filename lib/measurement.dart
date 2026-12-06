@@ -64,7 +64,9 @@ Future<MeasurementResults> runMeasurements() async {
   try {
     // Cold-load timing includes asset read, environment init, and session creation.
     final loadClock = Stopwatch()..start();
-    final modelBytes = await rootBundle.load('assets/models/scams-detector_quantized.onnx');
+    final modelBytes = await rootBundle.load(
+      'assets/models/runtime-benchmark-model_quantized.onnx',
+    );
     modelSizeMB = modelBytes.lengthInBytes / (1024 * 1024);
 
     OrtEnv.instance.init();
@@ -79,7 +81,7 @@ Future<MeasurementResults> runMeasurements() async {
     loadClock.stop();
     loadTimeMs = loadClock.elapsedMicroseconds / 1000.0;
 
-    // Fixed synthetic input: this is a runtime smoke workload, not message tokenization.
+    // Fixed synthetic input: runtime smoke workload, not message tokenization.
     const inputLen = 64;
     final inputIds = List<int>.generate(
       inputLen,
