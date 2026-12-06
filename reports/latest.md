@@ -1,84 +1,11 @@
-# Feasibility Spike v1.0 - Report
+# Nocap-ai — Latest Engineering Report
 
-## Task Name
-Android feasibility spike app setup with GitHub Actions CI
-
-## Files Created/Modified
-
-| File | Status |
-|------|--------|
-| `.gitignore` | ✅ Created (includes `.omc/`) |
-| `.github/workflows/build-apk.yml` | ✅ Updated (Java 17, path filters, concurrency, CI model generation) |
-| `lib/main.dart` | ✅ Updated (shows errors, not zeros) |
-| `lib/measurement.dart` | ✅ Updated (dart:io for /proc/self/status, asUint8List, real ONNX API) |
-| `pubspec.yaml` | ✅ Uses onnxruntime ^0.5.0 |
-| `scripts/make_model.py` | ✅ Creates model in CI |
-
-## ONNX Runtime Dart API (from pub.dev)
-
-Based on pub.dev analysis:
-```dart
-OrtEnv.instance.init();
-OrtEnv.instance.release();
-OrtEnv.instance.createSessionFromBuffer(Uint8List);
-OrtTensor.fromInt64List(Int64List, [int, int]);
-session.run(Map<String, OrtTensor>);
-tensor.close();
-session.close();
-```
-
-## Workflow Changes
-
-### Build Steps
-1. **Setup Python 3.11** - Required for optimum
-2. **Install optimum[onnxruntime]** - For ONNX export & quantization via CLI
-3. **Generate model in CI** - `python scripts/make_model.py`
-4. **Verify model** - Fail if < 20MB
-5. **flutter analyze --no-fatal-infos** - Fail fast
-6. **Build Debug APK** - Java 17
-7. **Upload artifact** - `app-debug.apk`
-
-### Triggers
-- `push` to `main` (paths filtered: `lib/**`, `pubspec.yaml`, `.github/workflows/**`, `scripts/make_model.py`)
-- `workflow_dispatch` (manual)
-
-### Concurrency
-- `cancel-in-progress: true`
-
-## Raw Git Output
-
-```
-ok
-Configured
-Everything up-to-date
-branch 'main' set up to track 'origin/main'.
-```
-
-## Measurements (ESTIMATED - pending CI build)
-
-| Metric | Value | Status |
-|--------|-------|--------|
-| Model Size | ESTIMATED 40MB | Needs actual CI run |
-| Load Time | ESTIMATED | Needs CI build |
-| Inference Latency | ESTIMATED | Needs CI build (20 avg runs) |
-| Peak RAM | ESTIMATED | Needs CI build |
-
-## Next Steps
-
-1. **Run CI**: GitHub → Actions → "Build Android APK" → "Run workflow"
-2. **Download artifact**: `debug-apk`
-3. **Install on phone**: Android Debug > "Install unknown apps"
-4. **Report MEASURED values**: Run app, fill in table below
-
-## Measurements to Report
-
-| Metric | MEASURED | Target |
-|--------|----------|--------|
-| Model Size | ____ MB | <150MB |
-| Load Time | ____ ms | <2000ms |
-| Inference (avg 20) | ____ ms | <800ms |
-| Peak RAM (VmHWM) | ____ MB | ≤600MB |
-
----
-
-**Changes pushed to https://github.com/D8v1d777/nocap-ai (main)**
+## 2026-12-06 — Persistent loop-engineering system
+- **Branch:** `chore/loop-engineering-system`
+- **Status:** Protocol documentation added; application remediation has not started.
+- **Files:** Updated `CLAUDE.md`; added `.claude/skills/loop-engineering/SKILL.md`; added project charter, production criteria, persistent state, decisions, verification log, recovery protocol and rollout plan under `docs/engineering/`.
+- **Purpose:** Give Claude Code a durable project objective, explicit production gates, a repeatable inspect/plan/implement/verify/review/persist loop and a reliable resume procedure across sessions.
+- **Verification:** Documentation file writes and content re-fetch must be checked on the branch. No app tests/build were run because no application code changed.
+- **Important limitation:** The skill has not yet been tested in a live Opus 5.5 Claude Code session. It cannot override context limits, rate limits, unavailable tools or human approvals.
+- **Product status:** NOT READY. Prior audit findings about architecture conflict, ONNX dependency resolution and simulated/estimated measurements must be revalidated against current HEAD and CI before remediation.
+- **Next:** Verify all files and open a draft PR. Then start Phase 0 repository-truth reconciliation under the loop skill.
