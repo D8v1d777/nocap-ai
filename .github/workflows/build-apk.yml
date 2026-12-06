@@ -8,10 +8,16 @@ on:
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/**'
+      - 'scripts/make_model.py'
   workflow_dispatch:
 
 concurrency:
-  group: build
+  group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
