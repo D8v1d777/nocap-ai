@@ -34,7 +34,11 @@ Thumbs.db
 
 # Test coverage
 coverage/
-*.lcov.omc/
-*.onnx
-build/
+*.lcov
+
+# OMC / Claude state
+.omc/
+
+# Pub artifacts
 .dart_tool/
+build/

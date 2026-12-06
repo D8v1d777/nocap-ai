@@ -1,5 +1,6 @@
 library measurement;
 
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
@@ -10,6 +11,8 @@ class MeasurementResults {
   final double inferenceMs;
   final double peakRAMMB;  // VmHWM
   final double rssMB;      // VmRSS
+  final double errorCount; // number of errors
+  final String errorMessage; // error text
   final bool pass;
 
   MeasurementResults({
@@ -18,15 +21,21 @@ class MeasurementResults {
     required this.inferenceMs,
     required this.peakRAMMB,
     required this.rssMB,
+    required this.errorCount,
+    required this.errorMessage,
     required this.pass,
   });
+
+  /// Check if a value is MEASURED (non-zero)
+  bool isMeasured(double val) => val > 0;
 }
 
-/// Read memory from /proc/self/status (Android only)
+/// Read memory from /proc/self/status (Android only) using dart:io
 Future<Map<String, double>> _readMemory() async {
   try {
-    final status = await rootBundle.loadString('/proc/self/status');
-    final lines = status.split('\n');
+    final file = File('/proc/self/status');
+    final content = await file.readAsString();
+    final lines = content.split('\n');
     double vmhwm = 0, vmrss = 0;
 
     for (final line in lines) {
@@ -39,93 +48,92 @@ Future<Map<String, double>> _readMemory() async {
       'vmrss': vmrss / 1024,
     };
   } catch (e) {
-    return {'vmhwm': 0, 'vmrss': 0};  // FAILED case - returns 0
+    return {'vmhwm': 0, 'vmrss': 0};  // FAILED case
   }
 }
 
 Future<MeasurementResults> runMeasurements() async {
-  final memory = await _readMemory();
-  final vmhwm = memory['vmhwm'] ?? 0;
-  final rss = memory['vmrss'] ?? 0;
+  double modelSizeMB = 0;
+  double loadTimeMs = 0;
+  double inferenceMs = 0;
+  double peakRAMMB = 0;
+  double rssMB = 0;
+  String errorMessage = '';
+  double errorCount = 0;
 
-  OrtEnv? env;
   OrtSession? session;
 
   try {
-    // 1. Load model from rootBundle
-    final startTime = DateTime.now();
+    // 1. Load model from rootBundle and get size
     final modelBytes = await rootBundle.load('assets/models/scams-detector.onnx');
-    final modelContent = modelBytes.buffer.asUint64List();
+    final modelSize = modelBytes.lengthInBytes;
+    modelSizeMB = modelSize / (1024 * 1024);
 
-    env = OrtEnv();
-    session = await env!.createSessionFromBuffer(modelContent);
-    final loadMs = DateTime.now().difference(startTime).inMilliseconds.toDouble();
+    // 2. Load time test
+    final loadStart = DateTime.now();
+    final env = OrtEnv();
 
-    // 2. Run 20 inferences
+    // Use asUint8List for model bytes
+    final modelData = modelBytes.buffer.asUint8List();
+    session = await env.createSessionFromBuffer(modelData);
+    loadTimeMs = DateTime.now().difference(loadStart).inMilliseconds.toDouble();
+
+    // 3. Run 20 inferences (tokenizer placeholder)
     final timings = <int>[];
-    final tokenizer = _SimpleTokenizer();  // Placeholder, Phase 1 needs real tokenizer
     const inputLen = 64;  // Max sequence length
 
     for (int i = 0; i < 20; i++) {
-      final inputIds = tokenizer.encode("test message for inference");
-      final attnMask = List.filled(inputLen, 1).toList();
+      // Create input tensors with correct shape [1, 64]
+      final inputIds = List.generate(inputLen, (i) => i == 0 ? 101 : (i == inputLen - 1 ? 102 : 0));
+      final attnMask = List.filled(inputLen, 1);
+
+      final idsTensor = OrtTensor.createFromInt64List(inputIds, [1, inputLen]);
+      final maskTensor = OrtTensor.createFromInt64List(attnMask, [1, inputLen]);
 
       final feed = {
-        'input_ids': Int64Tensor(inputIds.length, inputIds),
-        'attention_mask': Int64Tensor(attnMask.length, attnMask),
+        'input_ids': idsTensor,
+        'attention_mask': maskTensor,
       };
 
       final inferStart = DateTime.now();
-      await session!.run(feed);
+      await session.run(feed);
       timings.add(DateTime.now().difference(inferStart).inMilliseconds);
     }
 
-    final avgMs = timings.reduce((a, b) => a + b) / timings.length;
-    final modelSize = (await _getModelSize());
+    inferenceMs = timings.reduce((a, b) => a + b) / timings.length;
 
-    return MeasurementResults(
-      modelSizeMB: modelSize,
-      loadTimeMs: loadMs,
-      inferenceMs: avgMs,
-      peakRAMMB: vmhwm,
-      rssMB: rss,
-      pass: modelSize < 150 && loadMs < 2000 && avgMs < 800 && vmhwm < 600,
-    );
+    // 4. Read memory AFTER inference (VmHWM = peak, VmRSS = current)
+    final memory = await _readMemory();
+    peakRAMMB = memory['vmhwm'] ?? 0;
+    rssMB = memory['vmrss'] ?? 0;
+
   } catch (e) {
-    // Any failure returns 0 (FAILED)
-    return MeasurementResults(
-      modelSizeMB: 0,
-      loadTimeMs: 0,
-      inferenceMs: 0,
-      peakRAMMB: 0,
-      rssMB: 0,
-      pass: false,
-    );
+    errorMessage = e.toString();
+    errorCount = 1;
+    // Report actual error, not zeros
   } finally {
     await session?.close();
-    await env?.close();
   }
-}
 
-Future<double> _getModelSize() async {
-  try {
-    final byteData = await rootBundle.load('assets/models/scams-detector.onnx');
-    return byteData.lengthInBytes / (1024 * 1024);
-  } catch (_) {
-    return 0;  // FAILED if not present
-  }
-}
+  // Check pass/fail - all MEASURED values must meet targets
+  final pass = modelSizeMB > 0 &&
+               loadTimeMs > 0 &&
+               inferenceMs > 0 &&
+               peakRAMMB > 0 &&
+               modelSizeMB < 150 &&
+               loadTimeMs < 2000 &&
+               inferenceMs < 800 &&
+               peakRAMMB < 600 &&
+               errorCount == 0;
 
-class _SimpleTokenizer {
-  List<int> encode(String text) {
-    final tokens = <int>[];
-    tokens.add(101);  // [CLS]
-    final words = text.split(' ');
-    for (final w in words.take(31)) {
-      tokens.add(w.hashCode % 30000 + 100);
-    }
-    tokens.add(102);  // [SEP]
-    while (tokens.length < 64) tokens.add(0);
-    return tokens;
-  }
+  return MeasurementResults(
+    modelSizeMB: modelSizeMB,
+    loadTimeMs: loadTimeMs,
+    inferenceMs: inferenceMs,
+    peakRAMMB: peakRAMMB,
+    rssMB: rssMB,
+    errorCount: errorCount,
+    errorMessage: errorMessage,
+    pass: pass,
+  );
 }
