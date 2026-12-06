@@ -39,10 +39,7 @@ Future<Map<String, double>> _readMemory() async {
       if (line.startsWith('VmRSS:')) vmrss = double.parse(parts[1]);
     }
 
-    return {
-      'vmhwm': vmhwm / 1024,
-      'vmrss': vmrss / 1024,
-    };
+    return {'vmhwm': vmhwm / 1024, 'vmrss': vmrss / 1024};
   } catch (_) {
     return {'vmhwm': 0, 'vmrss': 0};
   }
@@ -65,20 +62,19 @@ Future<MeasurementResults> runMeasurements() async {
   var environmentInitialized = false;
 
   try {
+    // Cold-load timing includes asset read, environment init, and session creation.
+    final loadClock = Stopwatch()..start();
     final modelBytes = await rootBundle.load('assets/models/scams-detector_quantized.onnx');
     modelSizeMB = modelBytes.lengthInBytes / (1024 * 1024);
 
     OrtEnv.instance.init();
     environmentInitialized = true;
-
     sessionOptions = OrtSessionOptions();
+
     final modelData = modelBytes.buffer.asUint8List(
       modelBytes.offsetInBytes,
       modelBytes.lengthInBytes,
     );
-
-    // The onnxruntime 1.4.1 API creates sessions from a model buffer.
-    final loadClock = Stopwatch()..start();
     session = OrtSession.fromBuffer(modelData, sessionOptions);
     loadClock.stop();
     loadTimeMs = loadClock.elapsedMicroseconds / 1000.0;
