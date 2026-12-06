@@ -10,4 +10,4 @@ Append-only record. Do not replace historical results; add corrections as new en
 - **App tests/build:** NOT RUN — documentation-only change; no application code changed.
 - **Skill runtime:** NOT RUN — no live Claude Code Opus 5.5 execution harness available in this session.
 - **Limitations:** The skill's effectiveness must be validated during a real Opus 5.5 coding session. It cannot override context limits, tool/rate limits or human approvals. The repository's current app build status is separate and remains to be revalidated.
-- **Next verification:** Inspect draft PR changed-file list and branch head SHA; then test the skill with a real Phase 0 repository-reconciliation task.
+- **Next verification:** In a live Claude Code Opus 5.5 session, run the Phase 0 repository-reconciliation task and record whether the skill is discovered, followed, and correctly persists evidence and next actions.
