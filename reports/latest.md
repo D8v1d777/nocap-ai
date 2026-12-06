@@ -45,6 +45,15 @@ session.close();
 ### Concurrency
 - `cancel-in-progress: true`
 
+## Raw Git Output
+
+```
+ok
+Configured
+Everything up-to-date
+branch 'main' set up to track 'origin/main'.
+```
+
 ## Measurements (ESTIMATED - pending CI build)
 
 | Metric | Value | Status |
@@ -54,38 +63,22 @@ session.close();
 | Inference Latency | ESTIMATED | Needs CI build (20 avg runs) |
 | Peak RAM | ESTIMATED | Needs CI build |
 
-## Next Steps (Manual Commands Required)
+## Next Steps
 
-Git commands partially blocked. Run in Termux:
+1. **Run CI**: GitHub → Actions → "Build Android APK" → "Run workflow"
+2. **Download artifact**: `debug-apk`
+3. **Install on phone**: Android Debug > "Install unknown apps"
+4. **Report MEASURED values**: Run app, fill in table below
 
-```bash
-cd /home/D/indian-scam-detector
-git add -A
-git commit -m "Feasibility spike v1.0: Final fixes
+## Measurements to Report
 
-- Workflow: path filters, concurrency, CI model generation with optimum
-- analysis --no-fatal-infos
-- measurement.dart: dart:io for memory, asUint8List, real ONNX API
-- Fail build if model missing or < 20MB
+| Metric | MEASURED | Target |
+|--------|----------|--------|
+| Model Size | ____ MB | <150MB |
+| Load Time | ____ ms | <2000ms |
+| Inference (avg 20) | ____ ms | <800ms |
+| Peak RAM (VmHWM) | ____ MB | ≤600MB |
 
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
-git push -u origin main
-```
+---
 
-## Run CI Manually
-
-If gh CLI is authenticated:
-```bash
-gh workflow run build-apk.yml
-gh run watch
-```
-
-Or go to: GitHub → Actions → "Build Android APK" → "Run workflow"
-
-## After CI Completes
-
-1. Download artifact
-2. Install `app-debug.apk` on Android phone
-3. Run and report MEASURED values
-
-⚠️ Git commands require manual execution. Auto-mode is blocking bash git operations.
+**Changes pushed to https://github.com/D8v1d777/nocap-ai (main)**
