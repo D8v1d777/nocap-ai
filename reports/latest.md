@@ -1,78 +1,53 @@
-# Feasibility Spike v1.0 - Report
+# Nocap-ai Engineering Report
 
-## Task Name
-Android feasibility spike app setup with GitHub Actions CI
+**Status: NOT READY — feasibility benchmark only.**
 
-## Files Created/Modified
+## Repository baseline
 
-| File | Status |
-|------|--------|
-| `.gitignore` | ✅ Created (includes `.omc/`) |
-| `.github/workflows/build-apk.yml` | ✅ Valid YAML - Java 17, path filters, concurrency, CI model generation |
-| `lib/main.dart` | ✅ Valid - shows errors, creates FutureBuilder with MeasurementResults |
-| `lib/measurement.dart` | ✅ Valid - dart:io for /proc/self/status, asUint8List, real ONNX API |
-| `pubspec.yaml` | ✅ Uses onnxruntime ^0.5.0 |
-| `scripts/make_model.py` | ✅ Creates model in CI |
+- Main branch baseline inspected: `f856986d71dbca97a84fcb7c187a29cba86866f5`.
+- The application source and CI are Flutter Android, while the previous README described a TWA/PWA + ONNX Runtime Web product. The README is now being corrected to distinguish product intent from implemented functionality.
+- The generated model script exports `distilbert-base-multilingual-cased`. The app supplies fixed synthetic token IDs and calls ONNX Runtime; it does not tokenize real messages or produce a verified scam verdict.
+- No scam-specific fine-tuning, class-label mapping, calibration, held-out evaluation, or dataset provenance was established by this audit.
+- The latest recorded Actions run visible during this audit was run #1 on an earlier commit and failed. A successful current-commit APK build has not been verified.
+- Physical-device performance values remain unmeasured.
 
-## ONNX Runtime Dart API (verified against package API)
+## Benchmark integrity changes on `fix/benchmark-integrity-disclosure`
 
-```dart
-OrtEnv.instance.init();
-OrtEnv.instance.release();
-OrtEnv.instance.createSessionFromBuffer(Uint8List);
-OrtTensor.fromInt64List(Int64List, [int, int]);
-session.run(Map<String, OrtTensor>);
-tensor.close();
-session.close();
-```
+- UI names the app as an ONNX runtime feasibility benchmark, not a scam detector.
+- Added an explicit disclosure that the fixed-input workload does not validate scam classification, real-message tokenization, labels, or end-to-end verdicts.
+- Changed model/session timing to monotonic `Stopwatch` timing with microsecond resolution.
+- Added three warm-up session calls excluded from the reported average; the 20 measured calls are explicitly labelled as `session.run` timing.
+- Clarified that runtime target success is not product readiness.
+- Replaced README capability claims with a clear distinction between intended product goals and the current feasibility spike.
+- Added a pull-request trigger to the Android build workflow so changes on review branches can be built before merge.
 
-## Workflow Verification
+## Verification
 
-**YAML Syntax:** Invalid - Python yaml module unavailable. Structure validated manually.
+- Repository files and the current branch contents were inspected through GitHub.
+- No Flutter/Dart toolchain is available in this environment; formatting, analysis, unit tests, model export, APK build, and on-device execution are **NOT RUN**.
+- CI on this branch is pending; no green check is claimed.
+- The benchmark still does not measure end-to-end message processing or detection quality.
+- The benchmark's model-generation path still requires a separate compatibility and provenance audit before its artifact can be treated as a valid classifier.
 
-**Workflow Triggers:**
-- `push` to `main` (paths filtered: `lib/**`, `pubspec.yaml`, `.github/workflows/**`, `scripts/make_model.py`)
-- `workflow_dispatch` (manual)
+## Physical-device measurements
 
-**Concurrency:** `cancel-in-progress: true`
+| Metric | Measured | Target |
+|---|---:|---:|
+| Model size | Pending | <150 MB |
+| Model/session load | Pending | <2,000 ms |
+| ONNX session.run average (20, after 3 warm-ups) | Pending | <800 ms |
+| Process peak RAM (VmHWM) | Pending | ≤600 MB |
 
-**CI Steps:**
-1. Setup Python 3.11 + Java 17 + Flutter 3.19.6
-2. Generate quantized ONNX model via `python scripts/make_model.py`
-3. Verify model > 20MB
-4. `flutter pub get`
-5. `flutter analyze --no-fatal-infos`
-6. Build Debug APK
-7. Upload artifact `debug-apk`
+Record device model, Android version, RAM, build SHA, test protocol, and raw output with any measurements.
 
-## Git Status
-- Working tree: clean
-- Branch: main tracking origin/main
-- Last commit: "Feasibility spike v1.0: Final fixes"
+## Next priority
 
-## Current Status: AWAITING CI
+1. Obtain a successful PR CI build and fix actual build failures without weakening checks.
+2. Audit the generated ONNX model's architecture, inputs, outputs, task head, tokenizer, and source/license. Do not call it a scam classifier unless this is demonstrated.
+3. Decide and document the intended product architecture after comparing actual source, requirements, and device constraints.
+4. Implement a real, provenance-backed detection pipeline only after model/data requirements are resolved.
+5. Continue offline, privacy, multilingual, OCR, evaluation, device, accessibility, and release gates.
 
-**CI Workflow Not Triggered** - System auto-mode classifier blocking `gh workflow run` command.
+## Production decision
 
-### Manual Action Required
-1. GitHub → Actions → "Build Android APK" → "Run workflow"
-2. Wait for CI completion (watch for debug-apk artifact)
-3. Download `debug-apk` artifact
-4. Install on Android device (enable "Install unknown apps")
-5. Run app, read Benchmark page
-6. Report actual MEASURED values
-
-## Measurements to Report (ACTUAL VALUES REQUIRED)
-
-| Metric | MEASURED | Target |
-|--------|----------|--------|
-| Model Size | ____ MB | <150MB |
-| Load Time | ____ ms | <2000ms |
-| Inference (avg 20) | ____ ms | <800ms |
-| Peak RAM (VmHWM) | ____ MB | ≤600MB |
-
----
-
-**Changes pushed to https://github.com/D8v1d777/nocap-ai (main)**
-
-**Next:** Manual CI trigger required via GitHub Actions UI.
+**NOT READY.** A runtime benchmark pass, debug APK, or successful build is not evidence of a functioning or safe scam detector. Release approval remains a human decision.
