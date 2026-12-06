@@ -1,15 +1,16 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git status:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git push origin main)",
-      "Bash(git push -u origin main)",
-      "Bash(git remote:*)",
-      "Bash(git branch:*)",
-      "Bash(git rm --cached:*)",
-      "Bash(git log:*)"
+      "Bash(git:*)", "Bash(gh:*)", "Bash(pip:*)", "Bash(python:*)",
+      "Bash(python3:*)", "Bash(curl:*)", "Bash(tar:*)", "Bash(unzip:*)",
+      "Bash(mkdir:*)", "Bash(mv:*)", "Bash(cp:*)", "Bash(rm:*)",
+      "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sed:*)",
+      "Bash(touch:*)", "Bash(sleep:*)", "Bash(date:*)", "Bash(wc:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)", "Bash(git push -f:*)",
+      "Bash(gh repo delete:*)", "Bash(rm -rf /:*)", "Bash(rm -rf ~:*)",
+      "Read(~/.git-credentials)", "Bash(cat ~/.git-credentials:*)"
     ]
   }
 }
