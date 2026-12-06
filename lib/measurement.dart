@@ -61,8 +61,6 @@ Future<MeasurementResults> runMeasurements() async {
   String errorMessage = '';
   double errorCount = 0;
 
-  OrtSession? session;
-
   try {
     // 1. Load model from rootBundle and get size
     final modelBytes = await rootBundle.load('assets/models/scams-detector_quantized.onnx');
@@ -71,11 +69,11 @@ Future<MeasurementResults> runMeasurements() async {
 
     // 2. Load time test
     final loadStart = DateTime.now();
-    final env = OrtEnv();
+    await OrtEnv.instance.init();
 
     // Use asUint8List for model bytes (required by onnxruntime API)
     final modelData = modelBytes.buffer.asUint8List();
-    session = await env.createSessionFromBuffer(modelData);
+    final session = await OrtEnv.instance.createSessionFromBuffer(modelData);
     loadTimeMs = DateTime.now().difference(loadStart).inMilliseconds.toDouble();
 
     // 3. Run 20 inferences (tokenizer placeholder)
@@ -102,6 +100,10 @@ Future<MeasurementResults> runMeasurements() async {
       final inferStart = DateTime.now();
       await session.run(feed);
       timings.add(DateTime.now().difference(inferStart).inMilliseconds);
+
+      // Release tensors
+      idsTensor.close();
+      maskTensor.close();
     }
 
     inferenceMs = timings.reduce((a, b) => a + b) / timings.length;
@@ -111,12 +113,13 @@ Future<MeasurementResults> runMeasurements() async {
     peakRAMMB = memory['vmhwm'] ?? 0;
     rssMB = memory['vmrss'] ?? 0;
 
+    await session.close();
+    OrtEnv.instance.release();
+
   } catch (e) {
     errorMessage = e.toString();
     errorCount = 1;
     // Report actual error, not zeros
-  } finally {
-    await session?.close();
   }
 
   // Check pass/fail - all MEASURED values must meet targets
