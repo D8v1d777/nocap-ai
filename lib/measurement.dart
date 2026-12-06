@@ -30,7 +30,7 @@ class MeasurementResults {
   bool isMeasured(double val) => val > 0;
 }
 
-/// Read memory from /proc/self/status (Android only) using dart:io
+/// Read memory from /proc/self/status (Android only) using dart:io File
 Future<Map<String, double>> _readMemory() async {
   try {
     final file = File('/proc/self/status');
@@ -65,7 +65,7 @@ Future<MeasurementResults> runMeasurements() async {
 
   try {
     // 1. Load model from rootBundle and get size
-    final modelBytes = await rootBundle.load('assets/models/scams-detector.onnx');
+    final modelBytes = await rootBundle.load('assets/models/scams-detector_quantized.onnx');
     final modelSize = modelBytes.lengthInBytes;
     modelSizeMB = modelSize / (1024 * 1024);
 
@@ -73,22 +73,26 @@ Future<MeasurementResults> runMeasurements() async {
     final loadStart = DateTime.now();
     final env = OrtEnv();
 
-    // Use asUint8List for model bytes
+    // Use asUint8List for model bytes (required by onnxruntime API)
     final modelData = modelBytes.buffer.asUint8List();
     session = await env.createSessionFromBuffer(modelData);
     loadTimeMs = DateTime.now().difference(loadStart).inMilliseconds.toDouble();
 
     // 3. Run 20 inferences (tokenizer placeholder)
     final timings = <int>[];
-    const inputLen = 64;  // Max sequence length
+    const inputLen = 64;  // Max sequence length (shape: [1, 64])
 
     for (int i = 0; i < 20; i++) {
-      // Create input tensors with correct shape [1, 64]
+      // Create input tensors with correct shape [1, 64] for BERT
       final inputIds = List.generate(inputLen, (i) => i == 0 ? 101 : (i == inputLen - 1 ? 102 : 0));
       final attnMask = List.filled(inputLen, 1);
 
-      final idsTensor = OrtTensor.createFromInt64List(inputIds, [1, inputLen]);
-      final maskTensor = OrtTensor.createFromInt64List(attnMask, [1, inputLen]);
+      // Create Int64 tensors with shape [1, 64]
+      final idsBuffer = Int64List.fromList(inputIds);
+      final maskBuffer = Int64List.fromList(attnMask);
+
+      final idsTensor = OrtTensor.fromInt64List(idsBuffer, [1, inputLen]);
+      final maskTensor = OrtTensor.fromInt64List(maskBuffer, [1, inputLen]);
 
       final feed = {
         'input_ids': idsTensor,
