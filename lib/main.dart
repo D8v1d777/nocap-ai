@@ -9,7 +9,7 @@ class App extends StatelessWidget {
   const App({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Scam Detector - Feasibility',
+        title: 'ONNX Runtime Feasibility Benchmark',
         home: const Page(),
         debugShowCheckedModeBanner: false,
       );
@@ -33,17 +33,26 @@ class _PageState extends State<Page> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Feasibility Spike')),
+      appBar: AppBar(title: const Text('Runtime Feasibility')),
       body: FutureBuilder<MeasurementResults>(
         future: results,
         builder: (context, snap) {
           final r = snap.data;
-          if (r == null) return const Center(child: CircularProgressIndicator());
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('BENCHMARK FAILED\n${snap.error}'),
+              ),
+            );
+          }
+          if (r == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-          // Show error if any
           if (r.errorCount > 0) {
             return ListView(padding: const EdgeInsets.all(16), children: [
-              const Text('🚨 MEASUREMENT FAILED',
+              const Text('MEASUREMENT FAILED',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red)),
               const SizedBox(height: 16),
               Card(
@@ -57,30 +66,49 @@ class _PageState extends State<Page> {
           }
 
           return ListView(padding: const EdgeInsets.all(16), children: [
-            const Text('📱 DEVICE: Android phone',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
+            const Text('DEVICE: Android (model not captured)',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Card(
+              color: Colors.amber[50],
+              child: const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'IMPORTANT: This is an ONNX runtime feasibility benchmark, not a scam detector. '
+                  'It runs a model session with fixed synthetic token IDs. It does not validate '
+                  'a trained scam-classification head, real-message tokenization, labels, '
+                  'classification quality, or an end-to-end verdict.',
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             _card('Model Size', '${r.modelSizeMB.toStringAsFixed(1)} MB',
                 r.modelSizeMB < 150, r.modelSizeMB.isFinite && r.modelSizeMB > 0),
-            _card('Load Time', '${r.loadTimeMs.toStringAsFixed(0)} ms',
+            _card('Model Load', '${r.loadTimeMs.toStringAsFixed(2)} ms',
                 r.loadTimeMs < 2000, r.modelSizeMB > 0),
-            _card('Inference (avg 20)', '${r.inferenceMs.toStringAsFixed(0)} ms',
+            _card('ONNX session.run avg (20)', '${r.inferenceMs.toStringAsFixed(3)} ms',
                 r.inferenceMs < 800, r.loadTimeMs > 0),
-            _card('Peak RAM (VmHWM)', '${r.peakRAMMB.toStringAsFixed(0)} MB',
+            _card('Peak process RAM (VmHWM)', '${r.peakRAMMB.toStringAsFixed(1)} MB',
                 r.peakRAMMB < 600, r.inferenceMs > 0),
-            _card('VmRSS', '${r.rssMB.toStringAsFixed(0)} MB',
+            _card('Current process RAM (VmRSS)', '${r.rssMB.toStringAsFixed(1)} MB',
                 true, r.peakRAMMB > 0, 'reference'),
             const Divider(height: 32),
             Center(
               child: Chip(
                 label: Text(r.pass
-                    ? '✅ ALL TARGETS MET - READY FOR PHASE 1'
-                    : '❌ SOME TARGETS FAILED - REVIEW'),
+                    ? 'RUNTIME TARGETS MET — FEASIBILITY ONLY'
+                    : 'RUNTIME TARGETS NOT MET — REVIEW'),
                 backgroundColor: r.pass ? Colors.green[100] : Colors.red[100],
               ),
             ),
-            const SizedBox(height: 16),
-            const Text('Status: MEASURED values only. No estimates.',
+            const SizedBox(height: 12),
+            const Text(
+              'Timing scope: model/session loading and ONNX session.run only. '
+              'Tokenization, preprocessing, message handling, and scam-detection quality are not measured.',
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 8),
+            const Text('Values are device measurements from this run; record device model, Android version, and commit separately.',
                 style: TextStyle(color: Colors.grey)),
           ]);
         },
