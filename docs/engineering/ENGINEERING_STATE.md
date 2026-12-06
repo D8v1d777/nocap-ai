@@ -27,17 +27,18 @@ Phase 0 — Repository truth and architecture reconciliation.
 
 ## Latest checkpoint
 - Work: Added persistent loop-engineering instructions and production gates on branch `chore/loop-engineering-system`.
-- Files fetched successfully from the branch after writes: CLAUDE.md, loop-engineering skill, charter, production criteria, state, decisions, verification log, recovery protocol, implementation plan and latest report.
-- Latest verified content commit before this checkpoint update: `5fae08abd404a89ac79e1403af2cdb9e24e7d15b`.
+- All 10 intended paths were fetched successfully from the branch and the PR changed-file list matches those 10 paths.
+- Draft PR: https://github.com/D8v1d777/nocap-ai/pull/1
+- PR head at creation: `b3171fff11fa3f0691b028de76a7fbe2e7105dba`; subsequent checkpoint updates may advance it.
 - Product implementation: Not started by this task.
 - App tests/build: NOT RUN — documentation-only change.
 - Skill runtime: NOT YET TESTED inside a live Claude Code Opus 5.5 session.
 
 ## Active task
-Open a draft PR for the loop-engineering system and verify the PR head/files. Do not merge.
+Review the draft PR and validate the loop skill with a real Opus 5.5 Phase 0 task. Do not merge.
 
 ## Next exact action
-Create a draft PR from `chore/loop-engineering-system` into `main`. Then inspect its changed-file list and latest commit. After review, begin Phase 0 repository-truth reconciliation using the new skill.
+In Claude Code with Opus 5.5, invoke `/loop-engineering` and ask it to perform Phase 0 repository-truth reconciliation only: inspect current branch/HEAD/source/CI, confirm or invalidate baseline findings, record an architecture recommendation with evidence, and persist a checkpoint. Do not implement architecture changes until that analysis and decision are complete.
 
 ## Blockers
 - Physical-device performance and offline tests require Android hardware.
