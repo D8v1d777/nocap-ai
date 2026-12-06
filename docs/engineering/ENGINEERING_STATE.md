@@ -27,15 +27,17 @@ Phase 0 — Repository truth and architecture reconciliation.
 
 ## Latest checkpoint
 - Work: Added persistent loop-engineering instructions and production gates on branch `chore/loop-engineering-system`.
+- Files fetched successfully from the branch after writes: CLAUDE.md, loop-engineering skill, charter, production criteria, state, decisions, verification log, recovery protocol, implementation plan and latest report.
+- Latest verified content commit before this checkpoint update: `5fae08abd404a89ac79e1403af2cdb9e24e7d15b`.
 - Product implementation: Not started by this task.
-- Verification: Documentation and GitHub file writes must be independently re-fetched and checked. No app build or tests were run for this documentation-only change.
-- Last verified commit: Update after the documentation branch is fetched and checked.
+- App tests/build: NOT RUN — documentation-only change.
+- Skill runtime: NOT YET TESTED inside a live Claude Code Opus 5.5 session.
 
 ## Active task
-Verify the new instruction files, ensure CLAUDE.md references resolve, inspect the resulting diff, and open a draft PR. Do not merge.
+Open a draft PR for the loop-engineering system and verify the PR head/files. Do not merge.
 
 ## Next exact action
-Fetch every newly created/updated path from `chore/loop-engineering-system`, compare contents with intended files, then inspect branch commit history and changed files. Record verification evidence in `VERIFICATION_LOG.md` and update this checkpoint.
+Create a draft PR from `chore/loop-engineering-system` into `main`. Then inspect its changed-file list and latest commit. After review, begin Phase 0 repository-truth reconciliation using the new skill.
 
 ## Blockers
 - Physical-device performance and offline tests require Android hardware.
