@@ -47,22 +47,23 @@ jobs:
     - name: Initialize Flutter project
       run: flutter create --platforms=android --project-name nocap_ai .
 
-    - name: Generate quantized ONNX model
+    - name: Generate quantized ONNX runtime benchmark model
       run: python scripts/make_model.py
 
-    - name: Verify model exists and size
+    - name: Verify model and metadata
       run: |
-        if [ ! -f assets/models/scams-detector_quantized.onnx ]; then
-          echo "ERROR: Model file not found"
-          exit 1
-        fi
-        SIZE=$(stat -c%s assets/models/scams-detector_quantized.onnx)
+        MODEL=assets/models/runtime-benchmark-model_quantized.onnx
+        METADATA=assets/models/runtime-benchmark-model.json
+        test -s "$MODEL" || (echo "ERROR: Runtime benchmark model missing" && exit 1)
+        test -s "$METADATA" || (echo "ERROR: Model metadata missing" && exit 1)
+        SIZE=$(stat -c%s "$MODEL")
         SIZE_MB=$((SIZE / 1024 / 1024))
-        echo "Model size: ${SIZE_MB} MB"
+        echo "Runtime benchmark model size: ${SIZE_MB} MiB"
         if [ "$SIZE_MB" -lt 20 ]; then
-          echo "ERROR: Model too small (${SIZE_MB} MB < 20 MB minimum)"
+          echo "ERROR: Model too small (${SIZE_MB} MiB < 20 MiB minimum)"
           exit 1
         fi
+        grep -q '"classification_head": false' "$METADATA"
 
     - name: Get Flutter packages
       run: flutter pub get
