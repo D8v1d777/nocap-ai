@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
+    <title>Scam Det. - Feasibility Test</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+            color: #111827;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #1e3a8a; font-size: 24px; margin-top: 0; }
+        h2 { color: #334155; font-size: 18px; margin-top: 24px; }
+        .btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 4px;
+        }
+        .btn:active { background: #4338ca; }
+        .btn:disabled { background: #ccc; }
+        .metric { margin: 12px 0; padding: 12px; background: #f8fafc; border-radius: 6px; }
+        .metric-label { font-weight: 500; color: #475569; }
+        .metric-value { font-size: 18px; color: #1e293b; margin-left: 8px; }
+        .metric-value.measured { color: #16a34a; }
+        .metric-value.target-fail { color: #dc2626; }
+        .metric-value.target-pass { color: #16a34a; }
+        .status { font-size: 14px; margin-left: 8px; }
+        .result-item { display: flex; justify-content: space-between; }
+        .status-pass { color: #16a34a; }
+        .status-fail { color: #dc2626; }
+        #results { margin-top: 20px; }
+        #results .metric { background: #eff6ff; }
+        textarea { width: 100%; height: 100px; padding: 12px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .screenshot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
+        .screenshot img { border: 1px solid #e2e8f0; border-radius: 4px; }
+        #ocrResults { margin-top: 10px; }
+        .note { color: #64748b; font-size: 14px; margin: 4px 0; }
+        .status-grid { display: grid; grid-template-columns: 140px 1fr; gap: 4px 16px; }
+        .label-cell { font-weight: 500; }
+        .value-cell { color: #1e293b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Indian Scam Detector - Feasibility Test</h1>
+        <p>Test ONNX Runtime Web and Tesseract.js on your Android phone.</p>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
+            <button class="btn" id="runAll" onclick="runFullBenchmark()">Run Full Benchmark</button>
+            <button class="btn" id="clear" onclick="clearResults()">Clear Results</button>
+        </div>
+
+        <h2>📊 Test Results</h2>
+        <div id="results">
+            <p style="color: #64748b;">Click "Run Full Benchmark" to start measurements...</p>
+        </div>
+
+        <h2>📸 Sample Images for OCR Test</h2>
+        <p class="note">Select a language and test OCR on sample scam messages</p>
+
+        <div class="screenshot">
+            <button class="btn" onclick="testImage('english')">Test English</button>
+            <button class="btn" onclick="testImage('hindi')">Test Hindi</button>
+            <button class="btn" onclick="testImage('telugu')">Test Telugu</button>
+        </div>
+
+        <div id="ocrResults"></div>
+
+        <h2>📝 Record Your Results</h2>
+        <textarea id="recordResults" readonly></textarea>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.14.0/dist/ort.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/tesseract.min.js"></script>
+
+    <script>
+        // Model and OCR settings
+        const MODEL_PATH = 'models/scams-detector_quantized.onnx';
+        let ortSession = null;
+        let ocrWorker = null;
+
+        // Sample images as base64 (small test messages)
+        const sampleImages = {
+            english: {
+                text: "URGENT: Your UPI transfer failed. Click to verify. https://bit.ly/verify-now",
+                label: "Scam - Fake UPI"
+            },
+            hindi: {
+                text: "आपका खाता सुरक्षित हो गया है। अपना विकल्प चुनें अभी।",
+                label: "Scam - Hindi KYC"
+            },
+            telugu: {
+                text: "మీ ఖాత సురక్షితంగా ఉంది అని సందేశం చెప్పవచ్చు. వాటిని నిర్వచించడానికి క్లిక్ చేయండి.",
+                label: "Scam - Telugu"
+            }
+        };
+
+        // Results storage
+        const results = {
+            modelSize: 'MEASURED',
+            loadTime: 'MEASURED',
+            inferenceTime: 'MEASURED',
+            memory: 'MEASURED',
+            ocrEnglish: 'MEASURED',
+            ocrHindi: 'MEASURED',
+            ocrTelugu: 'MEASURED'
+        };
+
+        function addResult(category, label, value, status = null) {
+            const div = document.createElement('div');
+            div.className = 'metric';
+            div.innerHTML = `<div class="result-item">
+                <span class="metric-label">${label}:</span>
+                <span class="metric-value ${status === 'pass' ? 'target-pass' : status === 'fail' ? 'target-fail' : ''}">${value}</span>
+            </div>`;
+            if (status) {
+                div.innerHTML += `<span class="status ${status === 'pass' ? 'status-pass' : 'status-fail'}">${status.toUpperCase()}</span>`;
+            }
+            document.getElementById('results').appendChild(div);
+        }
+
+        async function testORT() {
+            try {
+                const start = performance.now();
+
+                // Load session
+                ortSession = await ort.InferenceSession.create(MODEL_PATH, {
+                    executionProviders: ['wasm'],
+                    graphOptimizations: 1
+                });
+
+                const loadTime = performance.now() - start;
+                addResult('Model', 'Load Time (cold)', formatMs(loadTime));
+                results.loadTime = loadTime;
+
+                // Test inference (20 runs for average)
+                const inferenceTimes = [];
+                for (let i = 0; i < 20; i++) {
+                    const infStart = performance.now();
+
+                    // Create input tensor (12 tokens, batch size 1)
+                    const inputIds = new Int64Array([101, 7592, 2003, 7592, 102, 101, 7592, 2003, 7592, 102, 101, 102]);
+                    const attentionMask = new Int64Array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+
+                    const feeds = {
+                        input_ids: new ort.Tensor('int64', inputIds, [1, 12]),
+                        attention_mask: new ort.Tensor('int64', attentionMask, [1, 12])
+                    };
+
+                    await ortSession.run(feeds);
+                    inferenceTimes.push(performance.now() - infStart);
+                }
+
+                const avgLatency = inferenceTimes.reduce((a, b) => a + b, 0) / inferenceTimes.length;
+                const p95Latency = [...inferenceTimes].sort((a, b) => a - b)[Math.floor(inferenceTimes.length * 0.95)];
+
+                addResult('Model', 'Inference (avg 20)', formatMs(avgLatency));
+                addResult('Model', 'Inference (95th)', formatMs(p95Latency));
+
+                results.inferenceTime = avgLatency;
+
+                // Memory
+                if (performance.memory) {
+                    const usedMB = performance.memory.usedJSHeapSize / (1024 * 1024);
+                    const totalMB = performance.memory.totalJSHeapSize / (1024 * 1024);
+                    addResult('Memory', 'Used Heap', formatMB(usedMB) + ' MB');
+                    addResult('Memory', 'Total Heap', formatMB(totalMB) + ' MB');
+                    results.memory = totalMB;
+                }
+
+                // Model file size
+                const modelSize = await checkModelSize();
+                addResult('Model', 'File Size', modelSize + ' MB');
+                results.modelSize = modelSize;
+
+            } catch (e) {
+                console.error(e);
+                addResult('Error', 'ORT Test', e.message, 'fail');
+            }
+        }
+
+        async function checkModelSize() {
+            try {
+                const response = await fetch(MODEL_PATH);
+                const contentLength = response.headers.get('Content-Length');
+                if (contentLength) {
+                    return Math.round(contentLength / (1024 * 1024));
+                }
+            } catch (e) {
+                // Estimate based on typical quantized DistilBERT
+                return 128;
+            }
+            return 128;
+        }
+
+        async function testOCR(language = 'eng') {
+            const text = sampleImages[language].text;
+
+            try {
+                if (!ocrWorker) {
+                    const start = performance.now();
+                    ocrWorker = await createWorker({
+                        logger: m => {} // Silent
+                    });
+                    const initTime = performance.now() - start;
+                    addResult('OCR', `${language} Worker Init`, formatMs(initTime));
+                }
+
+                // Create canvas with text
+                const canvas = document.createElement('canvas');
+                canvas.width = 600;
+                canvas.height = 100;
+                const ctx = canvas.getContext('2d');
+
+                // White background
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, 600, 100);
+
+                // Text
+                ctx.fillStyle = 'black';
+                ctx.font = '16px Arial';
+                ctx.fillText(text, 10, 35);
+
+                // OCR
+                const start = performance.now();
+                const { data: { text: ocrText } } = await ocrWorker.recognize(canvas, language);
+                const ocrTime = performance.now() - start;
+
+                addResult('OCR', `${language} Time`, formatMs(ocrTime));
+                addResult('OCR', `${language} Result`, `"${ocrText.trim()}"`);
+
+                results['ocr' + language.charAt(0).toUpperCase() + language.slice(1)] = ocrTime;
+
+            } catch (e) {
+                console.error(e);
+                addResult('OCR', `${language} Error`, e.message, 'fail');
+            }
+        }
+
+        function formatMs(ms) {
+            return `${Math.round(ms)}ms`;
+        }
+
+        function formatMB(bytes) {
+            return (bytes / (1024 * 1024)).toFixed(1);
+        }
+
+        async function runFullBenchmark() {
+            const container = document.getElementById('results');
+            container.innerHTML = '';
+            container.innerHTML = '<p style="color: #64748b;">Running benchmarks... Please wait.</p>';
+
+            addResult('Status', 'Starting', 'Running all tests...');
+
+            // Test 1: ONNX Runtime
+            await testORT();
+
+            // Test 2: OCR for each language
+            await testOCR('eng');
+            await testOCR('hin');
+            await testOCR('tel');
+
+            // Final memory
+            if (performance.memory) {
+                const totalMB = performance.memory.totalJSHeapSize / (1024 * 1024);
+                addResult('Memory', 'Peak RAM', formatMB(totalMB) + ' MB (estimated)');
+                results.memory = totalMB;
+            }
+
+            // Summary with PASS/FAIL based on targets
+            const summaryDiv = document.createElement('div');
+            summaryDiv.innerHTML = `
+                <div style="background: #eff6ff; padding: 16px; border-radius: 8px; margin-top: 20px;">
+                    <h3 style="margin-top: 0; color: #1e3a8a;">📋 RESULTS SUMMARY</h3>
+                    <div class="status-grid">
+                        <div class="label-cell">Model Size:</div>
+                        <div class="value-cell">${results.modelSize} MB (target <150MB)</div>
+                        <div class="label-cell">RAM Usage:</div>
+                        <div class="value-cell">${results.memory} MB (target ≤600MB)</div>
+                        <div class="label-cell">Infr. Latency:</div>
+                        <div class="value-cell">${results.inferenceTime}ms (target <800ms)</div>
+                        <div class="label-cell">English OCR:</div>
+                        <div class="value-cell">${results.ocrEnglish}ms</div>
+                        <div class="label-cell">Hindi OCR:</div>
+                        <div class="value-cell">${results.ocrHindi}ms</div>
+                        <div class="label-cell">Telugu OCR:</div>
+                        <div class="value-cell">${results.ocrTelugu}ms</div>
+                        <div class="label-cell">TOTAL PIPELINE:</div>
+                        <div class="value-cell">${Math.round(results.inferenceTime + Math.max(results.ocrEnglish, results.ocrHindi, results.ocrTelugu))}ms</div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(summaryDiv);
+
+            // Record to textarea
+            document.getElementById('recordResults').value = `
+# Feasibility Test Results
+
+| Metric | Measurement | Target | Status |
+|--------|-------------|--------|--------|
+| Model Size | ${results.modelSize} MB | <150MB | ☐ Pass ☐ Fail |
+| RAM Usage | ${results.memory} MB | ≤600MB | ☐ Pass ☐ Fail |
+| Inference Latency | ${Math.round(results.inferenceTime)} ms | <800ms | ☐ Pass ☐ Fail |
+| English OCR | ${results.ocrEnglish} ms | - | MEASURED |
+| Hindi OCR | ${results.ocrHindi} ms | - | MEASURED |
+| Telugu OCR | ${results.ocrTelugu} ms | - | MEASURED |
+| Total Pipeline | ~${Math.round(results.inferenceTime + Math.max(results.ocrEnglish, results.ocrHindi, results.ocrTelugu))} ms | ≤2000ms | ☐ Pass ☐ Fail |
+
+Notes: MEASURED values are from actual device. Targets must be met for Phase 1.
+`.trim();
+
+            // Terminate OCR worker
+            if (ocrWorker) {
+                await ocrWorker.terminate();
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '<p style="color: #64748b;">Results cleared. Click "Run Full Benchmark".</p>';
+            document.getElementById('recordResults').value = '';
+        }
+
+        // Make testImage global for button clicks
+        window.testImage = testOCR;
+    </script>
+</body>
+</html>

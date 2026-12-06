@@ -1,0 +1,40 @@
+# Build outputs
+/android/app/build/
+/build/
+/.dart_tool/
+/.flutter-plugins
+/*.lock
+ flutter_assets/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# ONNX models (download separately in CI, not in git)
+*.onnx
+assets/models/
+
+# Secrets / tokens
+.env
+.env.*
+*.pem
+*.key
+*_secret*
+*_token*
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+*.lcov.omc/
+*.onnx
+build/
+.dart_tool/

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "test_001",
+    "text": "Urgent: Your bank account has been credited. Please verify by clicking: bit.ly/secure-pay",
+    "label": "scam",
+    "lang": "en",
+    "source": "WhatsApp forward - user reported 2024-01-15"
+  },
+  {
+    "id": "test_002",
+    "text": "Your HDFC Bank OTP is: 847291. Do not share this with anyone.",
+    "label": "safe",
+    "lang": "en",
+    "source": "Personal message - user verified"
+  },
+  {
+    "id": "test_003",
+    "text": "आपका खाता सुरक्षित हो गया है। अपना विकल्प चुनें: https://fake-hdfc.verify-login.com",
+    "label": "scam",
+    "lang": "hi",
+    "source": "User complaint - Hindi message"
+  },
+  {
+    "id": "test_004",
+    "text": "कृपया अपना एएधारar पुष्टि करें। यह संदेश सरकारी है।",
+    "label": "scam",
+    "lang": "hi",
+    "source": "Digital arrest scam pattern"
+  },
+  {
+    "id": "test_005",
+    "text": "WhatsApp: Your friend shared a payment request from Paytm. Amount: ₹500",
+    "label": "suspicious",
+    "lang": "en",
+    "source": "Forwarded message - potential scam"
+  },
+  {
+    "id": "test_006",
+    "text": "ଆପଣଙ୍କ ଖାତାରେ ରୁପି 5000 ରାଶି ପ୍ରକଳ୍ପ ରହିଛି। ଆପଣଙ୍କୁ ଆଉ ପ୍ରମାଣିତ କରିବାର ଆବଶ୍ୟକତା ଅଛି।",
+    "label": "scam",
+    "lang": "te",
+    "source": "Telugu scam message - user reported"
+  },
+  {
+    "id": "test_007",
+    "text": "ICICI Bank: Your monthly statement is ready. Download via the app or visit icicibank.com",
+    "label": "safe",
+    "lang": "en",
+    "source": "Legitimate bank notification"
+  },
+  {
+    "id": "test_008",
+    "text": "Job Opportunity: Work from home, earn ₹10000-50000 per day. Click link for details.",
+    "label": "suspicious",
+    "lang": "en",
+    "source": "Common job scam template"
+  },
+  {
+    "id": "test_009",
+    "text": "बैंक आपकी खाता संकल्पना की पुष्टि करने के लिए कहता है। कृपया जांचें।",
+    "label": "scam",
+    "lang": "hi",
+    "source": "Fake KYC phishing attempt"
+  },
+  {
+    "id": "test_010",
+    "text": "Your Google Pay transaction ₹250 to XYZ was successful. Txn ID: GTP1234567890",
+    "label": "safe",
+    "lang": "en",
+    "source": "Verified UPI transaction"
+  }
+]
