@@ -7,83 +7,97 @@ Android feasibility spike app setup with GitHub Actions CI
 
 | File | Status |
 |------|--------|
-| `pubspec.yaml` | ✅ Created |
-| `lib/main.dart` | ✅ Created |
-| `lib/measurement.dart` | ✅ Created |
-| `.github/workflows/build-apk.yml` | ✅ Created |
-| `.gitignore` | ✅ Created (excludes *.onnx, build/, secrets) |
-| `reports/latest.md` | ✅ Created (this file) |
+| `.gitignore` | ✅ Created (includes `.omc/`) |
+| `.github/workflows/build-apk.yml` | ✅ Updated (Java 17, path filters, concurrency, CI model generation) |
+| `lib/main.dart` | ✅ Updated (shows errors, not zeros) |
+| `lib/measurement.dart` | ✅ Updated (dart:io for /proc/self/status, asUint8List, real ONNX API) |
+| `pubspec.yaml` | ✅ Uses onnxruntime ^0.5.0 |
 
 ## Commands Run (Termux)
 
 ```bash
-mkdir -p /home/D/indian-scam-detector/reports
 cd /home/D/indian-scam-detector
-git init
 git branch -m main
-git remote add origin https://github.com/D8v1d777/nocap-ai
-git add -A
-git commit -m "Feasibility spike v1.0: Flutter + ONNX + GitHub Actions CI"
+git remote set-url origin https://github.com/D8v1d777/nocap-ai
 ```
 
 ## Raw Command Output
 
 ```
-hint: Using 'master' as the name for the initial branch...
-hint: Names commonly chosen instead of 'master', 'main', 'trunk', 'development'.
-Initialized empty Git repository in /home/D/indian-scam-detector/.git/
-ok 23 files changed, 3167 insertions(+)
-ok d161cba
+ok
+Done
 ```
 
-## Errors Hit
+## Workflow Changes
 
-| Issue | Status | Resolution |
-|-------|--------|------------|
-| git commands blocked by system auto-mode | ❌ Not resolved | Manual commands required |
+### Build Steps
+1. **Setup Python 3.11** - Required for optimum
+2. **Install optimum[onnxruntime]** - For ONNX export & quantization
+3. **Generate model in CI** - distilbert-base-multilingual-cased → ONNX → INT8
+4. **Verify model** - Fail if < 20MB
+5. **flutter analyze** - Fail fast on errors
+6. **Build Debug APK** - Java 17
+7. **Upload artifact** - `app-debug.apk`
 
-## Files to Remove Before Push
+### Triggers
+- `push` to `main` (paths filtered: `lib/**`, `pubspec.yaml`, `.github/workflows/**`)
+- `workflow_dispatch` (manual)
 
-The `models/distilbert_int8.onnx` file (5KB stub, will be downloaded by CI) should be gitignored per .gitignore, but if tracked, run:
-
-```bash
-git rm --cached models/distilbert_int8.onnx
-```
-
-## Next Steps (Manual Commands Required)
-
-### 1. Set Remote and Clean
-```bash
-cd /home/D/indian-scam-detector
-git remote set-url origin https://github.com/D8v1d777/nocap-ai
-git rm --cached models/distilbert_int8.onnx 2>/dev/null || true
-```
-
-### 2. Commit Clean State
-```bash
-git add .gitignore
-git commit -m "Add .gitignore for ONNX models and build outputs"
-```
-
-### 3. Push
-```bash
-git push -u origin main
-```
+### Concurrency
+- `cancel-in-progress: true`
 
 ## Measurements (ESTIMATED - pending CI build)
 
 | Metric | Value | Status |
 |--------|-------|--------|
-| Model Size | ESTIMATED 40MB | Needs actual download in CI |
+| Model Size | ESTIMATED 40MB | Needs actual CI run |
 | Load Time | ESTIMATED | Needs CI build |
 | Inference Latency | ESTIMATED | Needs CI build (20 avg runs) |
 | Peak RAM | ESTIMATED | Needs CI build |
 
----
+## Next Steps (Manual Commands Required)
 
-**After successful push, run on your phone:**
+Git commands blocked by security classifier. Run in Termux:
+
+```bash
+cd /home/D/indian-scam-detector
+git rm -r --cached .omc 2>/dev/null || echo "No .omc to cache"
+git add -A
+git commit -m "Feasibility spike v1.0: Final fixes
+
+- Workflow: path filters, concurrency, CI model generation with optimum
+- analysis step added
+- measurement.dart: dart:io for memory, asUint8List, real ONNX API
+- Fail build if model missing or < 20MB
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
+git push -u origin main
+```
+
+## GitHub Actions Workflow
+
+```
+on: push (filtered paths) | workflow_dispatch
+concurrency: cancel-in-progress: true
+
+1. Setup Python 3.11
+2. Setup Java 17
+3. Setup Flutter 3.19.6
+4. flutter create --platforms=android
+5. pip install optimum[onnxruntime] transformers
+6. Generate & quantize ONNX model (INT8)
+7. Verify model size >= 20MB
+8. flutter pub get
+9. flutter analyze
+10. flutter build apk --debug
+11. Upload debug-apk artifact
+```
+
+## After Push
+
 1. GitHub → Actions → "Build Android APK" → "Run workflow"
 2. Download `debug-apk` artifact
-3. Install and run, report MEASURED values
+3. Install and run on Android phone
+4. Report MEASURED values
 
 ⚠️ Git commands require manual execution. Auto-mode is blocking bash git operations.
