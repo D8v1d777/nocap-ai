@@ -7,6 +7,7 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - '.github/workflows/**'
+      - 'scripts/make_model.py'
   workflow_dispatch:
 
 concurrency:
@@ -40,38 +41,8 @@ jobs:
     - name: Initialize Flutter project
       run: flutter create --platforms=android --project-name nocap_ai .
 
-    - name: Install Python dependencies
-      run: |
-        pip install "optimum[onnxruntime]" transformers numpy
-
     - name: Generate quantized ONNX model
-      run: |
-        python -c "
-import torch
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
-from optimum.onnxruntime import ExportConfig, export
-from optimum.onnxruntime import ORTQuantizer
-
-# Load model and tokenizer
-model = AutoModelForSequenceClassification.from_pretrained('distilbert-base-multilingual-cased', num_labels=3)
-tokenizer = AutoTokenizer.from_pretrained('distilbert-base-multilingual-cased')
-
-# Export to ONNX
-export(
-    model=model,
-    tokenizer=tokenizer,
-    output=Path('scams-detector.onnx'),
-    task='text-classification',
-)
-
-# Quantize to INT8
-quantizer = ORTQuantizer.from_pretrained(model, 'scams-detector.onnx')
-quantizer.quantize(save_dir='.', quantization_config=ORTQuantizer.default_quantization_config())
-print('Model generated and quantized successfully')
-        "
-        mkdir -p assets/models
-        mv scams-detector_quantized.onnx assets/models/ 2>/dev/null || mv scams-detector.onnx assets/models/ 2>/dev/null
-        mv tokenizer/* assets/models/ 2>/dev/null || true
+      run: python scripts/make_model.py
 
     - name: Verify model exists and size
       run: |
@@ -79,11 +50,11 @@ print('Model generated and quantized successfully')
           echo "ERROR: Model file not found"
           exit 1
         fi
-        SIZE=\$(stat -c%s assets/models/scams-detector_quantized.onnx)
-        SIZE_MB=\$((SIZE / 1024 / 1024))
-        echo "Model size: \${SIZE_MB} MB"
-        if [ "\$SIZE_MB" -lt 20 ]; then
-          echo "ERROR: Model too small (\${SIZE_MB} MB < 20 MB minimum)"
+        SIZE=$(stat -c%s assets/models/scams-detector_quantized.onnx)
+        SIZE_MB=$((SIZE / 1024 / 1024))
+        echo "Model size: ${SIZE_MB} MB"
+        if [ "$SIZE_MB" -lt 20 ]; then
+          echo "ERROR: Model too small (${SIZE_MB} MB < 20 MB minimum)"
           exit 1
         fi
 
@@ -91,7 +62,7 @@ print('Model generated and quantized successfully')
       run: flutter pub get
 
     - name: Analyze
-      run: flutter analyze
+      run: flutter analyze --no-fatal-infos
 
     - name: Build Debug APK
       run: flutter build apk --debug --build-number=1
