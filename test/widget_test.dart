@@ -5,7 +5,7 @@ void main() {
   testWidgets('renders the runtime feasibility benchmark shell', (tester) async {
     await tester.pumpWidget(const App());
 
-    expect(find.text('Runtime Feasibility'), findsOneWidget);
-    expect(find.text('ONNX Runtime Feasibility Benchmark'), findsNothing);
+    expect(find.text('Nocap AI · Runtime Feasibility'), findsOneWidget);
+    expect(find.text('Nocap AI'), findsWidgets);
   });
 }
