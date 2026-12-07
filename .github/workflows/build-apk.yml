@@ -61,8 +61,8 @@ jobs:
 
         content = gradle_file.read_text(encoding="utf-8")
         updated, replacements = re.subn(
-            r"(?m)^(\\s*)minSdkVersion\\s+flutter\\.minSdkVersion\\s*$",
-            r"\\g<1>minSdkVersion 21",
+            r"(?m)^(\s*)minSdkVersion\s+flutter\\.minSdkVersion\s*$",
+            r"\g<1>minSdkVersion 21",
             content,
         )
         if replacements != 1:
@@ -72,7 +72,7 @@ jobs:
             )
 
         gradle_file.write_text(updated, encoding="utf-8")
-        if not re.search(r"(?m)^\\s*minSdkVersion\\s+21\\s*$", updated):
+        if not re.search(r"(?m)^\s*minSdkVersion\s+21\s*$", updated):
             raise SystemExit("Android minSdkVersion 21 verification failed.")
 
         print("Verified Android minSdkVersion = 21 (Android 5.0+).")
