@@ -101,7 +101,7 @@ def download(source: dict, accept_license: bool) -> Path:
         "extracted_bytes": extracted.stat().st_size,
     }
     (source_dir / "download_manifest.json").write_text(
-        json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Downloaded {source['id']} to {source_dir}")
     print(f"Archive SHA-256: {manifest['archive_sha256']}")
