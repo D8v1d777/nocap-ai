@@ -61,6 +61,20 @@ The 128.85 MiB value is a CI-generated artifact size, not a physical-device meas
 4. Implement a real, provenance-backed detection pipeline only after model/data requirements are resolved.
 5. Continue offline, privacy, multilingual, OCR, evaluation, device, accessibility, and release gates.
 
+
+## Dataset pipeline continuation (2026-12-07)
+
+- Added `docs/TRAINING_DATA_SOURCES.md` and a machine-readable `dataset_sources.json` source register.
+- Added a standard-library-only downloader for the official UCI SMS Spam Collection. It requires an explicit `--accept-license` acknowledgement, HTTPS, a 100 MiB download/member ceiling, an expected archive member, and records source metadata, retrieval time, byte counts and SHA-256 hashes.
+- Added an audited parser for the UCI tab-separated format. It preserves the source distinction between `ham` → `safe` and `spam` → `spam`; it does not mislabel generic spam as fraud or scam.
+- Added deterministic exact-duplicate grouping and train/validation/test assignment. This is an initial leakage guard only; near-duplicate and campaign-level grouping remains required before model training.
+- Added tests for source allow-list enforcement, unknown-source rejection, duplicate grouping, label semantics and normalization.
+- Added a CI step to run the Python data-pipeline tests without downloading datasets. The workflow now watches the dataset registry and data pipeline paths.
+- Downloaded raw data and generated processed data are ignored under `.training-data/`; no dataset payload was committed.
+- Mendeley and Hugging Face sources remain manual-review-only until exact downloadable files, provenance and source-level rights are audited.
+- **Verification:** GitHub file contents and workflow edits verified. The new CI run has not yet been inspected; do not claim tests passed until its logs confirm. No training has occurred and no classifier exists yet.
+- **Next:** inspect the CI run, fix failures, then add schema/PII/duplicate-conflict validation and a baseline training/evaluation pipeline. Do not train on the UCI spam label as if it were a scam label.
+
 ## Production decision
 
 **NOT READY.** A runtime benchmark pass, debug APK, or successful build is not evidence of a functioning or safe scam detector. Release approval remains a human decision.
