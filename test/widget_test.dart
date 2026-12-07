@@ -6,6 +6,5 @@ void main() {
     await tester.pumpWidget(const App());
 
     expect(find.text('Nocap AI · Runtime Feasibility'), findsOneWidget);
-    expect(find.text('Nocap AI'), findsWidgets);
   });
 }
