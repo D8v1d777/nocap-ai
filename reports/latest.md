@@ -4,18 +4,23 @@
 
 ## Repository baseline
 
-- Main branch baseline inspected: `f856986d71dbca97a84fcb7c187a29cba86866f5`.
-- Implementation and CI are Flutter Android, while the former README described a TWA/PWA + ONNX Runtime Web product. README claims now distinguish intended product goals from implemented functionality.
+- Default branch `main` remains at `f856986d71dbca97a84fcb7c187a29cba86866f5` during this work.
+- PR #2 is open as a draft on `fix/benchmark-integrity-disclosure`; none of its changes are on main.
+- PR #1, containing the loop-engineering system, is also open as a draft and unmerged.
+- Implementation and CI are Flutter Android, while the former README described a TWA/PWA + ONNX Runtime Web product. The PR replaces unsupported capability claims with an explicit implementation-status warning.
 - The selected Hugging Face checkpoint is a pretrained multilingual DistilBERT model, not a scam classifier. The app uses fixed synthetic token IDs and does not tokenize real messages or produce a verified scam verdict.
 - No scam-specific fine-tuning, class-label mapping, calibration, held-out evaluation, or dataset provenance was established.
 - Physical-device performance values remain unmeasured.
 
 ## CI root cause and remediation
 
-- Failed Actions logs for run `47672854456` showed `flutter create` failing dependency resolution: `onnxruntime: ^0.5.0` matched no published versions. Pub suggested `^1.4.1`.
-- Updated the dependency to `onnxruntime: ^1.4.1`.
-- Migrated the Dart benchmark to the documented 1.4.1 API: `OrtSession.fromBuffer`, `OrtValueTensor.createTensorWithDataList`, `OrtRunOptions`, and `runAsync`, with explicit native-resource cleanup.
-- Added a pull-request workflow trigger. The corrected dependency passed Flutter project initialization in the first retry. That run was superseded while the model-generation stage was running; a new run is required for the latest model-generator changes.
+- Initial failed Actions logs showed `onnxruntime: ^0.5.0` could not be resolved. Updated PR dependency to `^1.4.1`.
+- Migrated the Dart benchmark to the 1.4.1 API: `OrtSession.fromBuffer`, `OrtValueTensor.createTensorWithDataList`, `OrtRunOptions`, and `runAsync`, with explicit native-resource cleanup.
+- Latest completed run for PR head `e9e88969cacbf9193027a19758cfd3d6df2060c4`: `47684803864`.
+- CI passed Flutter setup, project initialization, model generation, model metadata checks, and `flutter pub get`.
+- Model export produced a 128.85 MiB generic feature-extraction model; the build log explicitly warned that it is not a scam classifier.
+- CI failed at `flutter analyze`: Flutter's generated `test/widget_test.dart` imported `package:nocap_ai/main.dart` and referenced nonexistent `MyApp`. Root cause: workflow generated project name `nocap_ai` while pubspec package is `scam_detector`, and the generated default test did not match the app's `App` widget.
+- Corrected workflow project name to `scam_detector`, added a repository-owned widget smoke test using `App`, and added `test/**` to CI path filters plus an explicit `flutter test` step. These corrections are committed on the PR branch; a new CI run is required.
 
 ## Benchmark integrity changes on `fix/benchmark-integrity-disclosure`
 
@@ -24,16 +29,16 @@
 - Cold-load timing uses monotonic `Stopwatch` timing and includes bundled model asset read, environment initialization, and session creation.
 - Three warm-up inference calls are excluded; the 20 measured `runAsync` calls use microsecond-resolution timing.
 - Output tensors are released after every run; input tensors, run options, session, session options, and environment are released in `finally`.
-- Reworked model generation to export a generic `feature-extraction` model instead of requesting a text-classification head from a base checkpoint. Quantization uses the documented ARM64 CLI path.
-- Generated artifact is named `runtime-benchmark-model_quantized.onnx`, not `scams-detector_quantized.onnx`. Build metadata records model identity, task, license, input/output names, and SHA-256; generation rejects a logits output.
+- Model generation exports a generic `feature-extraction` model and quantizes for ARM64. Artifact metadata records model identity, task, license, input/output names, and SHA-256; generation rejects a logits output.
+- Artifact is named `runtime-benchmark-model_quantized.onnx`, not a scam-detector model.
 - README no longer presents intended privacy, language, OCR, detection, or performance features as implemented facts.
 
 ## Verification
 
-- Inspected repository source, model-generation script, README, workflow, and failed Actions logs.
+- Inspected repository source, workflow, model-generation script, README, and actual Actions job logs.
 - Package API and Optimum CLI usage were checked against published documentation.
-- No local Flutter/Dart toolchain is available here; formatting, static analysis, unit tests, model export, APK build, and device execution are not run locally.
-- Latest CI for the current branch head: pending; no green check is claimed.
+- No local Flutter/Dart toolchain is available here; local formatting, static analysis, tests, model export, APK build, and device execution are NOT RUN.
+- PR head before latest smoke-test correction failed analysis with two errors in generated test imports/type names. The new test and workflow correction have not yet run in CI.
 - The benchmark does not measure end-to-end message processing or detection quality.
 - The feature-extraction model is only a runtime workload. It must not be treated as a scam classifier.
 
@@ -41,17 +46,17 @@
 
 | Metric | Measured | Target |
 |---|---:|---:|
-| Model size | Pending | <150 MiB |
-| Cold load (asset + environment + session) | Pending | <2,000 ms |
-| ONNX runAsync average (20, after 3 warm-ups) | Pending | <800 ms |
-| Process peak RAM (VmHWM) | Pending | ≤600 MiB |
+| Model size | CI export: 128.85 MiB | <150 MiB |
+| Cold load (asset + environment + session) | Pending device run | <2,000 ms |
+| ONNX runAsync average (20, after 3 warm-ups) | Pending device run | <800 ms |
+| Process peak RAM (VmHWM) | Pending device run | ≤600 MiB |
 
-Record device model, Android version, RAM, build SHA, test protocol, and raw output with any measurements.
+The 128.85 MiB value is a CI-generated artifact size, not a physical-device measurement. Record device model, Android version, RAM, build SHA, test protocol, and raw output with device measurements.
 
 ## Next priority
 
-1. Verify CI on the latest PR head and fix any new failures using the actual logs.
-2. Verify ONNX input/output compatibility and the generated model hash in the Android app.
+1. Verify CI on the latest PR head and fix any new failures using actual logs.
+2. Verify ONNX input/output compatibility and model hash handling in the Android app.
 3. Decide and document the intended product architecture after comparing actual source, requirements, and device constraints.
 4. Implement a real, provenance-backed detection pipeline only after model/data requirements are resolved.
 5. Continue offline, privacy, multilingual, OCR, evaluation, device, accessibility, and release gates.
