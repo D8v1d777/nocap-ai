@@ -9,6 +9,9 @@ on:
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
+      - 'scripts/data/**'
+      - 'dataset_sources.json'
+      - 'tests/**'
   pull_request:
     paths:
       - 'lib/**'
@@ -16,6 +19,9 @@ on:
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
+      - 'scripts/data/**'
+      - 'dataset_sources.json'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +42,9 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.11'
+
+    - name: Test dataset pipeline (no downloads)
+      run: python -m unittest discover -s tests -p 'test_data_pipeline.py' -v
 
     - name: Setup Java 17
       uses: actions/setup-java@v4
