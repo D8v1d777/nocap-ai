@@ -56,3 +56,14 @@ Do not rely on chat history as the project record. Git history, the tracker, the
 ## Current task pointer
 
 Continue the active plan in `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`, using `docs/CLAUDE_CODE_NEXT_TASK.md` as the execution brief. Do not begin classifier training in this task.
+
+
+## Prompting and agent-continuity references
+
+Use Anthropic's current official guidance when shaping complex work:
+
+- [Claude prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
+- [Claude Code best practices](https://www.anthropic.com/research/claude-code-best-practices)
+- [Steering Claude Code with CLAUDE.md, skills, hooks and subagents](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more)
+
+Translate that guidance into project practice: state role and context explicitly; separate task, constraints, evidence and output contract with descriptive sections/XML tags; provide concrete acceptance criteria; use a persistent checklist and Git history across context windows; keep task-specific instructions in the plan/handoff rather than bloating this always-loaded file; and require tool/test evidence before reporting success. Use adaptive reasoning for multi-step engineering work, but avoid unnecessary subagents and speculative scope expansion.
