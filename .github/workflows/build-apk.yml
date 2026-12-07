@@ -49,6 +49,35 @@ jobs:
     - name: Initialize Flutter project
       run: flutter create --platforms=android --project-name scam_detector .
 
+    - name: Set Android minimum SDK for ONNX Runtime
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        import re
+
+        gradle_file = Path("android/app/build.gradle")
+        if not gradle_file.is_file():
+            raise SystemExit(f"Missing generated Android Gradle file: {gradle_file}")
+
+        content = gradle_file.read_text(encoding="utf-8")
+        updated, replacements = re.subn(
+            r"(?m)^(\\s*)minSdkVersion\\s+flutter\\.minSdkVersion\\s*$",
+            r"\\g<1>minSdkVersion 21",
+            content,
+        )
+        if replacements != 1:
+            raise SystemExit(
+                "Expected exactly one generated 'minSdkVersion flutter.minSdkVersion' "
+                f"entry; found {replacements}. Refusing an ambiguous edit."
+            )
+
+        gradle_file.write_text(updated, encoding="utf-8")
+        if not re.search(r"(?m)^\\s*minSdkVersion\\s+21\\s*$", updated):
+            raise SystemExit("Android minSdkVersion 21 verification failed.")
+
+        print("Verified Android minSdkVersion = 21 (Android 5.0+).")
+        PY
+
     - name: Generate quantized ONNX runtime benchmark model
       run: python scripts/make_model.py
 
