@@ -49,6 +49,35 @@ jobs:
     - name: Initialize Flutter project
       run: flutter create --platforms=android --project-name scam_detector .
 
+    - name: Set Android app display name
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        import re
+
+        manifest = Path("android/app/src/main/AndroidManifest.xml")
+        if not manifest.is_file():
+            raise SystemExit(f"Missing Android manifest: {manifest}")
+
+        content = manifest.read_text(encoding="utf-8")
+        updated, replacements = re.subn(
+            r'android:label="scam_detector"',
+            'android:label="Nocap AI"',
+            content,
+        )
+        if replacements != 1:
+            raise SystemExit(
+                "Expected exactly one generated app label 'scam_detector'; "
+                f"found {replacements}. Refusing an ambiguous edit."
+            )
+
+        manifest.write_text(updated, encoding="utf-8")
+        if 'android:label="Nocap AI"' not in updated:
+            raise SystemExit("Android app display-name verification failed.")
+
+        print("Verified Android launcher label = Nocap AI.")
+        PY
+
     - name: Set Android minimum SDK for ONNX Runtime
       run: |
         python - <<'PY'
