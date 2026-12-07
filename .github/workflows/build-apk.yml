@@ -61,7 +61,7 @@ jobs:
 
         content = gradle_file.read_text(encoding="utf-8")
         updated, replacements = re.subn(
-            r"(?m)^(\s*)minSdkVersion\s+flutter\\.minSdkVersion\s*$",
+            r"(?m)^(\s*)minSdkVersion\s+flutter\.minSdkVersion\s*$",
             r"\g<1>minSdkVersion 21",
             content,
         )
