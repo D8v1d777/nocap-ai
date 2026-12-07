@@ -80,3 +80,14 @@ The 128.85 MiB value is a CI-generated artifact size, not a physical-device meas
 ## Production decision
 
 **NOT READY.** A runtime benchmark pass, debug APK, or successful build is not evidence of a functioning or safe scam detector. Release approval remains a human decision.
+
+
+## CI verification update (2026-12-07)
+
+- GitHub Actions run #36 (`47830415210`) is now **completed with conclusion `success`**: https://github.com/D8v1d777/nocap-ai/actions/runs/47830415210
+- The run tested executable code at commit `8617cf19bf5e4590855cc6ea858942d7b3686e4b`.
+- All workflow steps completed successfully: five Python data-pipeline tests, Flutter setup, ONNX benchmark model generation and metadata verification, dependency resolution, Flutter analysis, Flutter tests, debug APK build, artifact upload and direct APK publishing.
+- Current PR #2 head when this report was updated: `9140e3f094825048b2027266be33f3fb82d4c5c2`. Comparing the tested SHA to that head showed four documentation-only commits touching `docs/TRAINING_DATA_SOURCES.md` and `reports/latest.md`; no executable code changed after the tested commit.
+- PR #2 remains open and draft. Its base `main` SHA remains `f856986d71dbca97a84fcb7c187a29cba86866f5`; no merge is performed.
+- This CI success validates the feasibility build and the current automated test suite only. It does not establish scam-classification quality, production readiness, or physical-device installation/performance.
+- Durable continuation state and the next Claude Code task are in `docs/WORK_TRACKER.md`, `docs/CLAUDE_CODE_NEXT_TASK.md`, and `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`.
