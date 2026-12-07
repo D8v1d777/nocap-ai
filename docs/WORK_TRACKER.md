@@ -14,7 +14,7 @@
 | Draft PR #2 | [Disclose feasibility benchmark limits and improve timing](https://github.com/D8v1d777/nocap-ai/pull/2) |
 | PR #2 state | Open, draft, not merged |
 | PR #2 base | `main` at `f856986d71dbca97a84fcb7c187a29cba86866f5` |
-| PR #2 head at initial verification | `9140e3f094825048b2027266be33f3fb82d4c5c2` (subsequent handoff commits are documentation-only; fetch live PR head at every continuation) |
+| PR #2 head at initial verification | `9140e3f094825048b2027266be33f3fb82d4c5c2` (the handoff setup added only documentation; fetch live PR head at every continuation) |
 | Main branch | Must remain untouched; no merge/push is authorised |
 | Latest code CI run | [Run #36 — 47830415210](https://github.com/D8v1d777/nocap-ai/actions/runs/47830415210) |
 | Run #36 result | Completed; conclusion `success` |
@@ -136,3 +136,24 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
 - Added direct Anthropic guidance links and persistent prompting conventions to `CLAUDE.md` and `docs/CLAUDE_CODE_NEXT_TASK.md`.
 - Recorded that no standalone Anthropic-named installed skill was available; the handoff uses Anthropic's official docs and the applicable Superpowers workflow methods.
 - The handoff setup is documentation-only; no executable code changed and no new CI run is expected from these documentation paths.
+
+
+### 2026-12-07 — Handoff files committed and verified
+
+- **Branch:** `fix/benchmark-integrity-disclosure`.
+- **HEAD before this tracker refresh:** `fa424cf4d28359a38449e56b8e9933a419608d79`.
+- **PR #2:** still open/draft/unmerged; base `main` remains `f856986d71dbca97a84fcb7c187a29cba86866f5`.
+- **Commits created for handoff preparation:**
+  - `a8fcc6a2c851b89c3ce02121b9868e17d46058b6` — corrected `CLAUDE.md` branch safety and continuity rules.
+  - `90e0497f8fdbcf540789240807f8286d5acce648` — added the Scam Shield ingestion implementation plan.
+  - `8cb7a385d1b80765925254a2fe5f81e89b84db78` — added the Claude Code next-task brief.
+  - `ceeb080a2b9649186170e19098e7e29be751225e` — recorded completed CI run #36 in `reports/latest.md`.
+  - `1837a3f9bdf70aa196d229779e54a28643e08f14` — created this durable tracker.
+  - `ad7d1c9d36d933936ba15c3aff43ae9d29d8a233` — added official Anthropic prompt-engineering references to `CLAUDE.md`.
+  - `38034ad2712a8fe2a3a27f9ff9a7ca9776898581` — added Anthropic references to the Claude Code task brief.
+  - `fa424cf4d28359a38449e56b8e9933a419608d79` — added prompting references and the handoff log to this tracker.
+- **Final review:** Current PR head was confirmed as `fa424cf4d28359a38449e56b8e9933a419608d79`. Comparing the CI-tested code SHA `8617cf19bf5e4590855cc6ea858942d7b3686e4b` to that head lists only documentation paths: `CLAUDE.md`, `docs/CLAUDE_CODE_NEXT_TASK.md`, `docs/TRAINING_DATA_SOURCES.md`, `docs/WORK_TRACKER.md`, `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`, and `reports/latest.md`.
+- **Verification:** Re-fetched all handoff files from the PR branch; confirmed the branch's root `CLAUDE.md` forbids pushing to `main`; confirmed the PR base SHA and main-branch `CLAUDE.md` blob were unchanged; confirmed run #36 remains completed/success.
+- **No implementation work was performed in this continuation:** no source CSVs downloaded, no pipeline code changed, no model trained, and no local Flutter/Android/device tests run.
+- **Next action:** In the local repository, pull the latest branch head, start Claude Code from the repository root, and give it the one-line instruction in the user-facing response. It must begin by reconciling local Git state with this tracker and then execute Task 1 of the plan.
+- **This tracker refresh itself:** its resulting commit becomes the new PR head; obtain its exact SHA from the GitHub PR before beginning the next continuation. This avoids a self-referential SHA inside the file.
