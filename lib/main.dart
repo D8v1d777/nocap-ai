@@ -9,7 +9,7 @@ class App extends StatelessWidget {
   const App({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'ONNX Runtime Feasibility Benchmark',
+        title: 'Nocap AI',
         home: const Page(),
         debugShowCheckedModeBanner: false,
       );
@@ -33,7 +33,7 @@ class _PageState extends State<Page> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Runtime Feasibility')),
+      appBar: AppBar(title: const Text('Nocap AI · Runtime Feasibility')),
       body: FutureBuilder<MeasurementResults>(
         future: results,
         builder: (context, snap) {
