@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
   pull_request:
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
@@ -45,7 +47,7 @@ jobs:
         channel: 'stable'
 
     - name: Initialize Flutter project
-      run: flutter create --platforms=android --project-name nocap_ai .
+      run: flutter create --platforms=android --project-name scam_detector .
 
     - name: Generate quantized ONNX runtime benchmark model
       run: python scripts/make_model.py
@@ -70,6 +72,9 @@ jobs:
 
     - name: Analyze
       run: flutter analyze --no-fatal-infos
+
+    - name: Test
+      run: flutter test
 
     - name: Build Debug APK
       run: flutter build apk --debug --build-number=1
