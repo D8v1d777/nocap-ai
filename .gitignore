@@ -42,3 +42,5 @@ coverage/
 # Pub artifacts
 .dart_tool/
 build/
+# Downloaded licensed corpora and generated datasets (never commit)
+.training-data/
