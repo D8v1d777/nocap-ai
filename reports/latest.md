@@ -72,7 +72,7 @@ The 128.85 MiB value is a CI-generated artifact size, not a physical-device meas
 - Added a CI step to run the Python data-pipeline tests without downloading datasets. The workflow now watches the dataset registry and data pipeline paths.
 - Downloaded raw data and generated processed data are ignored under `.training-data/`; no dataset payload was committed.
 - Mendeley and Hugging Face sources remain manual-review-only until exact downloadable files, provenance and source-level rights are audited.
-- **Verification:** GitHub file contents and workflow edits verified. The new CI run has not yet been inspected; do not claim tests passed until its logs confirm. No training has occurred and no classifier exists yet.
+- **Verification:** The first pipeline CI run (#34, `47830349544`) failed one fixture test: it used a literal backslash-n rather than a newline. Four other tests passed. Corrected the fixture in commit `8617cf19bf5e4590855cc6ea858942d7b3686e4b`; retry run #36 (`47830415210`) has passed all five Python data-pipeline tests and is continuing through the Android build. Final workflow conclusion remains pending. No training has occurred and no classifier exists yet.
 - **Next:** inspect the CI run, fix failures, then add schema/PII/duplicate-conflict validation and a baseline training/evaluation pipeline. Do not train on the UCI spam label as if it were a scam label.
 
 ## Production decision
