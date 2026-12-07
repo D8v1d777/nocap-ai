@@ -49,7 +49,7 @@ class DatasetPipelineTests(unittest.TestCase):
 
     def test_normalization_is_deterministic(self):
         self.assertEqual(
-            preparer.normalize_text("  hello\\n  world "),
+            preparer.normalize_text("  hello\n  world "),
             "hello world"
         )
 
