@@ -71,3 +71,11 @@ Do not stop after writing a plan or describing intended changes. Execute all unb
 <final_report>
 Return a concise evidence-based report containing: branch and starting/final SHA; task statuses; files changed; exact tests/commands and results; dataset source/licence decision; actual accepted/excluded counts if computed; CI run URL and conclusion; commit URL; unresolved limitations; and the next action. Update the tracker before responding.
 </final_report>
+
+
+<prompting_references>
+This handoff uses Anthropic's current prompt-engineering guidance: explicit role/context/task/constraints, clear success criteria, descriptive XML sections, long-horizon state files, and incremental verified work. Consult:
+- https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+- https://www.anthropic.com/research/claude-code-best-practices
+The project's persistent instructions and boundaries are in `CLAUDE.md`; the task sequence and test gates are in the implementation plan. Keep the prompt lean by reading those files rather than duplicating their entire contents in every new session.
+</prompting_references>
