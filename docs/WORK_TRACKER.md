@@ -1,0 +1,121 @@
+# Nocap AI — Durable Work Tracker
+
+**Last updated:** 2026-12-07  
+**Status:** Active — data ingestion and classifier engineering; product is not ready  
+**Canonical repository state:** GitHub branch and commit history  
+**Canonical continuity file:** This document
+
+## 1. Current repository state
+
+| Item | Verified state |
+|---|---|
+| Repository | [D8v1d777/nocap-ai](https://github.com/D8v1d777/nocap-ai) |
+| Working branch | `fix/benchmark-integrity-disclosure` |
+| Draft PR #2 | [Disclose feasibility benchmark limits and improve timing](https://github.com/D8v1d777/nocap-ai/pull/2) |
+| PR #2 state | Open, draft, not merged |
+| PR #2 base | `main` at `f856986d71dbca97a84fcb7c187a29cba86866f5` |
+| PR #2 head at tracker creation | `9140e3f094825048b2027266be33f3fb82d4c5c2` |
+| Main branch | Must remain untouched; no merge/push is authorised |
+| Latest code CI run | [Run #36 — 47830415210](https://github.com/D8v1d777/nocap-ai/actions/runs/47830415210) |
+| Run #36 result | Completed; conclusion `success` |
+| SHA tested by run #36 | `8617cf19bf5e4590855cc6ea858942d7b3686e4b` |
+| Difference after tested SHA | Four documentation-only commits; changed files were `docs/TRAINING_DATA_SOURCES.md` and `reports/latest.md`. No executable code changed in that range. |
+
+Run #36 completed all listed steps: five Python data-pipeline tests, Java/Flutter setup, ONNX benchmark model generation and metadata checks, `flutter pub get`, `flutter analyze --no-fatal-infos`, `flutter test`, debug APK build, artifact upload and direct APK release publishing. This is CI evidence for the feasibility app/build and current Python tests; it is **not** evidence of scam-detection accuracy or physical-device installation/performance.
+
+## 2. Product truth — do not overstate
+
+- The current Android application is an ONNX Runtime feasibility benchmark.
+- The bundled model is a generic multilingual feature extractor, not a trained scam classifier.
+- The app does not yet tokenize real incoming messages and produce a verified scam/safe verdict.
+- No scam-specific classifier head, calibrated threshold, held-out scam evaluation or model-quality benchmark exists.
+- No physical-device validation has been recorded.
+- Therefore Nocap AI is **NOT READY** and must not be described as a functional or production-ready scam detector.
+
+## 3. Data pipeline state
+
+### Implemented on the active branch
+
+- `dataset_sources.json`: machine-readable source registry.
+- `scripts/data/download_datasets.py`: standard-library-only UCI ZIP downloader, explicit licence acknowledgement, HTTPS check, size cap and SHA-256 manifest.
+- `scripts/data/prepare_dataset.py`: UCI TSV parser, conservative `ham → safe` and `spam → spam` mapping, deterministic exact-text grouping and splits.
+- `tests/test_data_pipeline.py`: five fixture-based tests.
+- `requirements-data.txt`: no third-party requirement for current pipeline.
+- `docs/DATA_PIPELINE.md` and `docs/TRAINING_DATA_SOURCES.md`: pipeline instructions, source audit and limitations.
+- CI runs the data-pipeline tests without downloading any corpus.
+
+### Not yet done
+
+- No raw corpus has been downloaded into the project.
+- No processed real training corpus has been generated.
+- No Scam Shield CSV downloader/parser has been implemented.
+- No model training has occurred.
+
+### Source research relevant to the next task
+
+- Scam Shield SMS v2.0: https://huggingface.co/datasets/rasheq/scam-shield-sms
+- Reviewed revision pointer: `596ea9a`; verify it resolves to the intended immutable commit before coding.
+- Publisher files: `train.csv`, `val.csv`, `test.csv`; card reports about 48,382 rows and 15.1 MB total.
+- Fields described by the card include `text`, `label`, `family`, `channel`, `origin`, and `source`.
+- Labels described: `safe`, `spam`, `scam`; channels include SMS, chat and email.
+- Dataset card declares CC BY 4.0 but says component sources retain their own licences. Exclude `source == "enron"`; permit only source values whose source-level terms and attribution have been individually verified.
+- Preserve publisher splits. Written/generated-style rows are training-only; do not put them in validation/test.
+- This is an English dataset, not evidence of Hindi/Telugu performance or Indian real-world generalization.
+- Indian Scam SMS synthetic-audited candidate (1,580 rows) is not approved for ingestion yet; third-party generation-provider terms need review. Never use it for validation/test.
+
+## 4. Active work item
+
+**Task ID:** DATA-INGEST-02  
+**Name:** Scam Shield SMS v2.0 source-audited ingestion  
+**Plan:** `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`  
+**Claude Code brief:** `docs/CLAUDE_CODE_NEXT_TASK.md`  
+**Status:** Prepared for Claude Code execution; not implemented yet  
+**Goal:** Add a pinned, bounded, source-filtered CSV ingestion path while preserving source metadata and official splits.  
+**Out of scope:** model training, classifier integration, Flutter changes, ONNX changes and production release.
+
+### Stage gates
+
+1. Re-verify the current dataset card, pinned revision, file schema and all source-level licence/attribution terms.
+2. Keep the source blocked if any retained source value has unclear rights; do not elevate a top-level licence declaration into blanket permission.
+3. Add bounded pinned downloads and SHA-256 manifests using standard-library Python.
+4. Add fixture-tested parser/filtering with source, origin, channel, family and split preservation.
+5. Reject unknown sources/labels/origins/channels/splits; exclude Enron; keep written/synthetic rows in train only.
+6. Detect exact-text and family/template leakage across splits; never reshuffle supplied split assignments silently.
+7. Run tests without network access, update docs/report/tracker and verify CI on the final executable-code SHA.
+
+## 5. Model work — later, after data gate
+
+After the ingestion stage is complete and the source audit passes:
+
+1. Build a reproducible TF-IDF + Logistic Regression baseline.
+2. Keep validation for model/threshold selection and freeze the test set until selection is complete.
+3. Report precision, recall, F1, PR-AUC, confusion matrix, false-positive rate and calibration; break results down by source, origin and channel.
+4. Include hard benign messages (legitimate bank alerts, OTPs, delivery updates, payment receipts, official notices and ordinary messages).
+5. Only then compare a compact transformer that fits the Android memory/latency constraints.
+6. Train/export a real classification head; verify the tokenizer/checkpoint match, model hash, provenance and deterministic inference.
+7. Integrate in Flutter/ONNX as a separate task. Device testing and privacy/security review remain required before V1.
+
+## 6. Persistent operating rules
+
+- `CLAUDE.md` is the always-on repository instruction file. It must never authorise pushing to or changing `main`.
+- Work only on `fix/benchmark-integrity-disclosure`. Do not merge PR #1 or PR #2. Do not force-push, hard-reset or discard unfamiliar files.
+- Read this tracker and the active plan at the beginning of every Claude Code continuation.
+- Update this file after every meaningful task, test cycle, decision, blocker, commit or CI run.
+- Each log entry must include branch, before/after SHA, files changed, exact verification commands/results, CI URL/conclusion and next action.
+- Update `reports/latest.md` at meaningful milestones; never write unsupported success claims.
+- Do not ask the user to test experimental APKs or handle intermediate dataset downloads.
+- Never claim completion based only on an agent's narrative; inspect diffs, tests, CI and artifacts.
+
+## 7. Work log
+
+### 2026-12-07 — Continuation preparation (assistant-side)
+
+- **Task:** Verify latest code CI and prepare a durable Claude Code handoff.
+- **Starting branch/head:** `fix/benchmark-integrity-disclosure` / `9140e3f094825048b2027266be33f3fb82d4c5c2`.
+- **CI evidence:** Run #36, ID `47830415210`, completed successfully on `8617cf19bf5e4590855cc6ea858942d7b3686e4b`; all steps succeeded.
+- **Comparison:** `8617cf1... → 9140e3f...` was four commits and touched only `docs/TRAINING_DATA_SOURCES.md` and `reports/latest.md`.
+- **Repository safety:** PR #2 remains open/draft; base `main` SHA is `f856986d71dbca97a84fcb7c187a29cba86866f5`.
+- **Changes staged by this continuation:** Correct root `CLAUDE.md` branch instructions; add this tracker, the Scam Shield implementation plan and the next-task prompt; correct stale CI status in `reports/latest.md`.
+- **Verification boundary:** GitHub branch/file metadata and Actions job/run data were inspected. No local tests, corpus downloads, model training or physical-device tests were run by this continuation.
+- **Next action:** Start Claude Code in the repository and ask it to read `docs/CLAUDE_CODE_NEXT_TASK.md`, then execute the active plan from Task 1. Continue from the actual local Git state; do not assume this assistant-side documentation commit has already been pulled.
+
