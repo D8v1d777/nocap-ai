@@ -13,6 +13,38 @@
 | [Scam Shield SMS — Hugging Face](https://huggingface.co/datasets/rasheq/scam-shield-sms) | English SMS, chat and email; labels safe, spam, scam; source/channel/origin metadata and pre-defined splits. Dataset card reports real, translated and written samples. | Dataset card declares CC BY 4.0. Its component sources have their own terms; retain the card and inspect source-level attribution before using or redistributing any derived rows. | **Secondary candidate.** Use only after auditing source-level rights, generated-vs-real provenance and split lineage. Do not treat generated text as real-world evidence. |
 | [ScamShield multilingual corpus](https://huggingface.co/datasets/sidzzz07/scamshield-dataset) | Dataset card reports 85,680+ English, Hindi and romanized Hinglish samples for smishing/social engineering. | Dataset card declares MIT. Inspect its full card, data provenance and annotation methodology before use. | **Candidate for Hindi/Hinglish coverage**, not a substitute for independently collected real-world evaluation. |
 
+
+## 1A. Higher-value sources found in the expanded search
+
+### Scam Shield SMS v2.0 — priority candidate
+
+[Dataset card and files](https://huggingface.co/datasets/rasheq/scam-shield-sms)
+
+- The current card identifies 48,382 rows across `train.csv`, `val.csv`, and `test.csv` (15.1 MB total), with `safe`, `spam`, and `scam` labels.
+- Fields include text, family, channel, origin, and source. Channels include SMS, chat and email.
+- The publisher reports 44,130 training rows and real-message-only validation/test splits (2,126 rows each), with duplicate/template grouping across splits.
+- The card declares CC BY 4.0 for the dataset, but explicitly says each component retains its own source licence. Sources include CC BY 4.0, MIT, and Enron-Spam described only as a public research corpus.
+- **Ingestion rule:** exclude every row whose `source` is `enron` until its redistribution/training rights are independently established. Preserve the supplied split and `origin`; keep written/synthetic-style samples out of evaluation. Validate the source column against the card and retain source-level attribution.
+- The card notes limitations: English-only corpus, no real chat messages, mostly older personal-chat safe SMS in evaluation, and some ambiguous public user reports.
+
+This is currently the strongest candidate for a real labelled safe/spam/scam baseline, subject to filtering and source-level licence checks. It is not an India-specific or Hindi/Telugu real-world evaluation corpus.
+
+### Indian Scam SMS (synthetic, audited)
+
+[Dataset card](https://huggingface.co/datasets/Ridham115/indian-scam-sms-synthetic-audited)
+
+- 1,580 rows, CC BY 4.0 declared by the dataset card; languages/styles include English, Hindi, Hinglish and Roman-script code-mixed Tamil, Telugu, Bengali and Marathi.
+- Every message is synthetic. The card explicitly says not to use it to estimate real-world accuracy.
+- The card reports that most rows were not individually reviewed; the author discloses AI-assisted label review and warns about template/language correlations.
+- Provider terms for the third-party model outputs may impose additional restrictions even where the dataset card declares CC BY 4.0. Check those terms before use.
+- **Ingestion rule:** keep as a separately tagged synthetic augmentation source, train-only; never mix it into validation/test or present it as real scam traffic.
+
+### Additional email-only research sources
+
+- [Phishing-Email-Detection-Dataset, Zenodo DOI 10.5281/zenodo.17314806](https://doi.org/10.5281/zenodo.17314806): CC BY 4.0 declared; merged and balanced CSV files total about 750 MB and combine nine public corpora. Audit component provenance and duplication before use; email is a separate channel.
+- [Phishing validation emails dataset v3, Zenodo DOI 10.5281/zenodo.23954793](https://doi.org/10.5281/zenodo.23954793): CC BY 4.0 declared; 2,000 English email bodies, but 95% are synthetic. Its authors describe it as a held-out validation set, not a training corpus. Use only after inspecting metadata and keeping template groups intact.
+- [MeAJOR corpus](https://doi.org/10.5281/zenodo.18471483): candidate CC BY 4.0 email corpus, but a public implementation audit reports a discrepancy between paper-described sources and the actual released source column. Do not ingest until reconciled.
+
 ## 2. Research-only / gated sources
 
 | Source | What is available | Restriction / decision |
