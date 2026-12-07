@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "uci_sms_spam_collection",
+      "name": "SMS Spam Collection",
+      "publisher": "UCI Machine Learning Repository",
+      "url": "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip",
+      "landing_page": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+      "doi": "10.24432/C5CC84",
+      "license": "CC-BY-4.0",
+      "license_evidence": "UCI dataset landing page; verify again before each release.",
+      "status": "approved_for_download",
+      "format": "zip",
+      "member": "SMSSpamCollection",
+      "encoding": "utf-8",
+      "delimiter": "\\t",
+      "label_map": {
+        "ham": "safe",
+        "spam": "spam"
+      },
+      "label_semantics": "The source distinguishes ham from unsolicited spam. Spam is not necessarily fraud, phishing, or a scam; preserve it as spam.",
+      "attribution": "Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection. UCI Machine Learning Repository. DOI: 10.24432/C5CC84."
+    },
+    {
+      "id": "mishra_soni_sms_phishing",
+      "name": "SMS Phishing Dataset",
+      "publisher": "Mendeley Data",
+      "url": "https://data.mendeley.com/datasets/f45bkkt8pr/1",
+      "doi": "10.17632/f45bkkt8pr.1",
+      "license": "CC-BY-4.0",
+      "status": "manual_review_required",
+      "reason": "Confirm exact downloadable file URL, file schema, attribution and current licence metadata before enabling automated ingestion."
+    },
+    {
+      "id": "scam_shield_sms",
+      "name": "Scam Shield SMS",
+      "publisher": "Hugging Face dataset publisher",
+      "url": "https://huggingface.co/datasets/rasheq/scam-shield-sms",
+      "license": "CC-BY-4.0 (dataset card declaration; component-source rights need audit)",
+      "status": "manual_review_required",
+      "reason": "Audit component-source provenance, real versus generated samples, label definitions and split lineage before ingestion."
+    },
+    {
+      "id": "scamshield_multilingual",
+      "name": "ScamShield multilingual corpus",
+      "publisher": "Hugging Face dataset publisher",
+      "url": "https://huggingface.co/datasets/sidzzz07/scamshield-dataset",
+      "license": "MIT (dataset card declaration; verify)",
+      "status": "manual_review_required",
+      "reason": "Verify current dataset card, provenance, label schema, language coverage and split lineage before ingestion."
+    }
+  ]
+}
