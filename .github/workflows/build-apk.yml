@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/benchmark-integrity-disclosure]
     paths:
       - 'lib/**'
       - 'test/**'
@@ -17,6 +17,9 @@ on:
       - '.github/workflows/**'
       - 'scripts/make_model.py'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
@@ -143,3 +146,15 @@ jobs:
         name: debug-apk
         path: build/app/outputs/flutter-apk/app-debug.apk
         retention-days: 7
+
+    - name: Publish direct APK download
+      if: github.event_name == 'push' && github.ref == 'refs/heads/fix/benchmark-integrity-disclosure'
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: nocap-ai-debug-${{ github.run_number }}
+        name: Nocap AI debug build #${{ github.run_number }}
+        body: |
+          Automated debug APK from the fix/benchmark-integrity-disclosure branch.
+          This is a feasibility build, not a production scam-detection release.
+        prerelease: true
+        files: build/app/outputs/flutter-apk/app-debug.apk
