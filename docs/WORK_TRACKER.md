@@ -14,7 +14,7 @@
 | Draft PR #2 | [Disclose feasibility benchmark limits and improve timing](https://github.com/D8v1d777/nocap-ai/pull/2) |
 | PR #2 state | Open, draft, not merged |
 | PR #2 base | `main` at `f856986d71dbca97a84fcb7c187a29cba86866f5` |
-| PR #2 head at tracker creation | `9140e3f094825048b2027266be33f3fb82d4c5c2` |
+| PR #2 head at initial verification | `9140e3f094825048b2027266be33f3fb82d4c5c2` (subsequent handoff commits are documentation-only; fetch live PR head at every continuation) |
 | Main branch | Must remain untouched; no merge/push is authorised |
 | Latest code CI run | [Run #36 — 47830415210](https://github.com/D8v1d777/nocap-ai/actions/runs/47830415210) |
 | Run #36 result | Completed; conclusion `success` |
@@ -106,7 +106,17 @@ After the ingestion stage is complete and the source audit passes:
 - Do not ask the user to test experimental APKs or handle intermediate dataset downloads.
 - Never claim completion based only on an agent's narrative; inspect diffs, tests, CI and artifacts.
 
-## 7. Work log
+## 7. Prompting and execution references
+
+The continuation brief is structured using Anthropic's current official guidance:
+
+- [Claude prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices): clear context/instructions, XML sectioning, explicit success criteria and long-horizon state management.
+- [Claude Code best practices](https://www.anthropic.com/research/claude-code-best-practices): explore → plan → implement → verify → commit, with persistent checklists for complex work.
+- [Claude Code instruction architecture](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more): keep durable repository facts in `CLAUDE.md`, task-specific procedures in the plan/handoff, and deterministic rules in automation where available.
+
+Applicable Superpowers practices are encoded in the plan and handoff: brainstorming/context review, writing-plans, test-driven-development, systematic-debugging, verification-before-completion and code review. A separate Anthropic-branded plugin skill was not present in the available installed skill catalogue, so the official Anthropic documentation above was used directly rather than claiming an unavailable skill was installed.
+
+## 8. Work log
 
 ### 2026-12-07 — Continuation preparation (assistant-side)
 
@@ -119,3 +129,10 @@ After the ingestion stage is complete and the source audit passes:
 - **Verification boundary:** GitHub branch/file metadata and Actions job/run data were inspected. No local tests, corpus downloads, model training or physical-device tests were run by this continuation.
 - **Next action:** Start Claude Code in the repository and ask it to read `docs/CLAUDE_CODE_NEXT_TASK.md`, then execute the active plan from Task 1. Continue from the actual local Git state; do not assume this assistant-side documentation commit has already been pulled.
 
+
+
+### 2026-12-07 — Prompting references added
+
+- Added direct Anthropic guidance links and persistent prompting conventions to `CLAUDE.md` and `docs/CLAUDE_CODE_NEXT_TASK.md`.
+- Recorded that no standalone Anthropic-named installed skill was available; the handoff uses Anthropic's official docs and the applicable Superpowers workflow methods.
+- The handoff setup is documentation-only; no executable code changed and no new CI run is expected from these documentation paths.
