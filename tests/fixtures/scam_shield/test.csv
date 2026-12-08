@@ -1,0 +1,4 @@
+text,label,family,channel,origin,source
+"Test message one",safe,fam10,sms,real,imc2025
+"Test spam example",spam,fam11,sms,real,mishra_soni
+"Another test safe",safe,fam12,email,real,nazario

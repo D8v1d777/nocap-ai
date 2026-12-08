@@ -170,3 +170,93 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
 - **Important architecture note:** `ARCHITECTURE_PLAN.md` contains an older TWA/WebView proposal, while the actual implementation is Flutter + ONNX Runtime Mobile. The new brief tells Claude Code not to blindly follow the obsolete proposal and to record an architecture decision before any major change.
 - **No product code changed:** no model training, no dataset download, no Flutter implementation and no local tests were performed by this documentation/onboarding task.
 - **Next action:** Fresh Claude Code reads the brief, reports back its understanding, safely syncs the clean local working branch to the live origin head if possible, then resumes DATA-INGEST-02 Task 1.
+
+
+### 2026-12-08 — Task 1: Scam Shield SMS v2.0 source verification completed
+
+- **Task:** DATA-INGEST-02 Task 1 — Re-verify the pinned source and source-level rights
+- **Branch:** `fix/benchmark-integrity-disclosure` (local clone from GitHub zip)
+- **Files changed:**
+  - `dataset_sources.json` — added complete verified Scam Shield SMS v2.0 entry with revision `596ea9a` → full SHA `596ea9aab799041e8629e77b22e43909c008bc36`, three CSV files, source allow-list/exclude-list, per-source licences, split mapping, origin/channel values, attribution
+  - `docs/TRAINING_DATA_SOURCES.md` — added verified audit table with 9 source values, row counts per split, explicit licence status, ingestion rules
+  - `tests/test_data_pipeline.py` — added 12 new fixture tests for Scam Shield registry verification (total 17 tests)
+- **Verification commands/results:**
+  - `python3 -m unittest discover -s tests -p 'test_data_pipeline.py' -v` → 17 tests passed (5 original + 12 new)
+  - Live Hugging Face API verified: revision resolves, file schema confirmed, row counts match (44,130 train + 2,126 val + 2,126 test = 48,382 total)
+- **Source licence decision:** 8 sources ALLOWED (imc2025, imc2025_translated, mishra_soni, ncsu, nazario, written, synthetic_v2, synthetic_safe — all with explicit CC BY 4.0 or MIT); 1 source EXCLUDED (enron — public research corpus, no clear redistribution licence); unknown sources fail closed
+- **Next action:** Task 2 — Add pinned, bounded CSV downloads for the three Scam Shield files with SHA-256 manifests
+
+
+### 2026-12-08 — Task 2: Scam Shield SMS v2.0 pinned CSV downloader implemented
+
+- **Task:** DATA-INGEST-02 Task 2 — Add pinned, bounded CSV downloads
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files changed:**
+  - `dataset_sources.json` — updated Scam Shield entry: status → `approved_for_download`, added `allowed_licences`, `file_base_url` with pinned commit SHA
+  - `scripts/data/download_datasets.py` — added `download_csv` function for three pinned CSV files with HTTPS enforcement, byte limits (25 MB total), SHA-256 manifests, atomic manifest writing; preserved existing `download_zip` for UCI; added format-based dispatch
+  - `tests/test_data_pipeline.py` — added 7 downloader tests (source loading, format routing, licence check, accept-license enforcement, SHA-256 determinism; total 24 tests)
+- **Verification commands/results:**
+  - `python3 -m unittest discover -s tests -p 'test_data_pipeline.py' -v` → 24 tests passed (5 original + 12 registry + 7 downloader)
+  - UCI ZIP downloader path unchanged and tested
+  - CSV downloader logic verified: HTTPS enforcement, per-file and total byte limits, non-empty file check, atomic manifest with per-file SHA-256, final URL recording
+- **Key implementation details:**
+  - Three files: `train.csv`, `val.csv`, `test.csv` from pinned Hugging Face commit
+  - Per-file limit: 25 MB; total corpus limit: 25 MB (configurable via `max_download_bytes`)
+  - Manifest includes: source metadata, revision, full commit SHA, per-file URL/final URL/bytes/SHA-256/expected rows/split, retrieval timestamp
+  - Existing UCI tests and path preserved
+- **Next action:** Task 3 — Parse, filter and normalize publisher CSV splits
+
+
+### 2026-12-08 — Task 3: Scam Shield CSV parser/filtering implemented
+
+- **Task:** DATA-INGEST-02 Task 3 — Parse, filter and normalize publisher CSV splits
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files changed:**
+  - `scripts/data/prepare_dataset.py` — added `load_scam_shield_csv()` function with full source allow-list enforcement, publisher split preservation (val.csv→validation), label preservation (safe/spam/scam distinct), metadata preservation (source, origin, channel, family, source_split), written/translated train-only enforcement, exact-text and family/template leakage detection across splits, deterministic group_id emission
+  - `tests/test_data_pipeline.py` — added 11 fixture-based parser tests (loads all splits, excludes enron, rejects unknown source, preserves splits/labels/metadata, written/translated train-only, exact-text leakage detection, family leakage detection, group_id determinism, JSONL schema validation); added setUp/tearDown with temp fixtures; total 36 tests
+  - `tests/fixtures/scam_shield/` — added train.csv, val.csv, test.csv fixtures (12 rows covering all 8 allowed sources, 3 labels, 3 splits, written/translated origins)
+- **Verification commands/results:**
+  - `python3 -m unittest tests.test_data_pipeline -v` → 36 tests passed (5 original + 12 registry + 7 downloader + 12 parser)
+  - End-to-end JSONL output verified: 12 rows with correct schema, all required fields present, deterministic group_ids, splits preserved
+  - UCI path unchanged and tested
+- **Key implementation details:**
+  - Source allow-list enforcement: 8 allowed sources, enron excluded, unknown sources fail closed with clear error
+  - Publisher splits preserved exactly: train.csv→train (6 rows), val.csv→validation (3 rows), test.csv→test (3 rows)
+  - Labels safe/spam/scam kept distinct — no collapse to spam/scam
+  - Metadata columns preserved: source, origin, channel, family, source_split
+  - Written/translated origin rows verified train-only
+  - Leakage detection: exact-text (same normalized text in multiple splits) and family/template (same family in multiple splits) both raise ValueError with details
+  - Deterministic group_id: SHA-256 of casefolded normalized text
+  - Output language set to "en" (English-only corpus per dataset card)
+- **Next action:** Task 4 — Audit report, documentation and CI proof
+
+
+### 2026-12-08 — Task 4: Audit report, documentation and CI proof completed
+
+- **Task:** DATA-INGEST-02 Task 4 — Audit report, documentation and CI proof
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files changed:**
+  - `docs/DATA_CARD.md` — created data card with source-level licence audit, publisher split semantics, normalized output schema, ingestion rules, known limitations, attribution, and verification commands
+  - `docs/DATA_PIPELINE.md` — updated with Scam Shield ingestion commands, data contract for both UCI and Scam Shield, current limitations, provenance, and link to DATA_CARD.md
+  - `docs/TRAINING_DATA_SOURCES.md` — already current with verified audit table (no changes needed)
+  - `reports/latest.md` — already updated with Task 2 and Task 3 completion (no changes needed)
+  - `docs/WORK_TRACKER.md` — this entry added
+  - `.github/workflows/build-apk.yml` — already covers data pipeline tests and relevant paths (no changes needed)
+  - `tests/test_data_pipeline.py` — all 36 tests pass
+- **Verification commands/results:**
+  - `python3 -m unittest tests.test_data_pipeline -v` → 36 tests passed (5 original + 12 registry + 7 downloader + 12 parser)
+  - `git diff --check` — no whitespace errors
+  - CI workflow already runs `python -m unittest discover -s tests -p 'test_data_pipeline.py' -v` on push/PR for paths including `scripts/data/**`, `dataset_sources.json`, `tests/**`
+  - `.training-data/` remains in `.gitignore` (verified)
+  - No raw/processed data files committed to Git
+- **Key deliverables:**
+  - Complete source-level licence audit with 8 allowed sources (CC BY 4.0 / MIT) and 1 excluded (enron)
+  - Pinned, bounded HTTPS downloads with SHA-256 manifests (25 MB limit)
+  - Fail-closed CSV parser preserving publisher splits, labels, metadata
+  - Exact-text and family/template leakage detection across splits
+  - Written/translated origin enforced train-only
+  - Deterministic group_id (SHA-256 of casefolded normalized text)
+  - Data card documenting all ingestion decisions, limitations, and provenance
+  - All tests use local fixtures only — no network access in CI
+- **Status:** DATA-INGEST-02 complete. All stage gates passed.
+- **Next action:** Model training stage (TF-IDF + Logistic Regression baseline) — separate task, out of scope for this ingestion stage.

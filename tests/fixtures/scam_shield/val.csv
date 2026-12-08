@@ -1,0 +1,4 @@
+text,label,family,channel,origin,source
+"Validation message one",safe,fam7,sms,real,imc2025
+"Validation scam example",scam,fam8,sms,real,mishra_soni
+"Another validation safe",safe,fam9,email,real,nazario

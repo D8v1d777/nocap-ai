@@ -1,0 +1,7 @@
+text,label,family,channel,origin,source
+"Hello world",safe,fam1,sms,real,imc2025
+"Win money now",scam,fam2,sms,real,mishra_soni
+"Your OTP is 1234",safe,fam3,sms,translated,imc2025_translated
+"Click here to win",spam,fam4,chat,written,written
+"Account verified",safe,fam5,email,real,nazario
+"Security alert",scam,fam6,sms,real,ncsu

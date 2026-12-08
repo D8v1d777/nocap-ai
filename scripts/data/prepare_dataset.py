@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +60,165 @@ def load_uci(source: dict) -> list[dict]:
     return rows
 
 
+def load_scam_shield_csv(source: dict) -> list[dict]:
+    """Load and normalize Scam Shield SMS v2.0 CSV files with source allow-list enforcement.
+
+    Rules (from TRAINING_DATA_SOURCES.md and dataset_sources.json):
+    - Exclude rows with source == "enron"
+    - Allow only sources in source_allow_list; unknown sources fail closed
+    - Preserve publisher splits: train.csv\u2192train, val.csv\u2192validation, test.csv\u2192test
+    - Preserve labels safe, spam, scam as distinct
+    - Preserve source, origin, channel, family, source_split metadata
+    - Enforce written/translated train-only (verify publisher splits)
+    - Detect exact-text and family leakage across splits; reject on collision
+    - Emit deterministic group_id based on normalized text
+    """
+    source_dir = RAW / source["id"]
+    if not source_dir.is_dir():
+        raise FileNotFoundError(
+            f"Source directory not found: {source_dir}. Run download_datasets.py first."
+        )
+
+    # Required CSV files
+    required_files = {"train.csv", "val.csv", "test.csv"}
+    found_files = {f.name for f in source_dir.glob("*.csv")}
+    missing = required_files - found_files
+    if missing:
+        raise FileNotFoundError(f"Missing required CSV files: {missing}")
+
+    allow_list = set(source["source_allow_list"])
+    exclude_list = set(source["source_exclude_list"])
+    label_map = source["label_map"]
+    split_mapping = source["split_mapping"]
+    origin_values = set(source["origin_values"])
+    channel_values = set(source["channel_values"])
+
+    # Track leakage detection
+    text_to_splits = defaultdict(set)
+    family_to_splits = defaultdict(set)
+    rows_by_split = defaultdict(list)
+
+    # Load each CSV file
+    for file_spec in source["files"]:
+        file_name = file_spec["path"]
+        publisher_split = file_spec["split"]
+        normalized_split = split_mapping[publisher_split]
+
+        csv_path = source_dir / file_name
+        with csv_path.open("r", encoding=source.get("encoding", "utf-8"), errors="strict") as stream:
+            reader = csv.DictReader(stream)
+            if reader.fieldnames is None:
+                raise ValueError(f"Empty or invalid CSV: {file_name}")
+
+            # Verify required columns
+            required_columns = {"text", "label", "family", "channel", "origin", "source"}
+            missing_cols = required_columns - set(reader.fieldnames)
+            if missing_cols:
+                raise ValueError(f"Missing required columns in {file_name}: {missing_cols}")
+
+            for row_num, row in enumerate(reader, 2):  # 1-indexed + header
+                src = row["source"].strip()
+
+                # Exclude-list check
+                if src in exclude_list:
+                    continue
+
+                # Allow-list check (fail closed)
+                if src not in allow_list:
+                    raise ValueError(
+                        f"Row {row_num} in {file_name}: source '{src}' not in allow-list. "
+                        f"Allowed: {sorted(allow_list)}"
+                    )
+
+                # Label validation
+                raw_label = row["label"].strip()
+                if raw_label not in label_map:
+                    raise ValueError(
+                        f"Row {row_num} in {file_name}: unexpected label '{raw_label}'. "
+                        f"Expected: {sorted(label_map.keys())}"
+                    )
+                label = label_map[raw_label]
+
+                # Origin validation
+                origin = row["origin"].strip()
+                if origin not in origin_values:
+                    raise ValueError(
+                        f"Row {row_num} in {file_name}: unexpected origin '{origin}'. "
+                        f"Expected: {sorted(origin_values)}"
+                    )
+
+                # Channel validation
+                channel = row["channel"].strip()
+                if channel not in channel_values:
+                    raise ValueError(
+                        f"Row {row_num} in {file_name}: unexpected channel '{channel}'. "
+                        f"Expected: {sorted(channel_values)}"
+                    )
+
+                # Written/translated must be train-only
+                if origin in ("written", "translated") and normalized_split != "train":
+                    raise ValueError(
+                        f"Row {row_num} in {file_name}: origin '{origin}' must only appear in train split, "
+                        f"but found in {normalized_split}"
+                    )
+
+                text = normalize_text(row["text"])
+                if not text:
+                    raise ValueError(f"Row {row_num} in {file_name}: empty message after normalization")
+
+                family = row["family"].strip()
+
+                # Track for leakage detection
+                gid = group_key(text)
+                text_to_splits[gid].add(normalized_split)
+                family_to_splits[family].add(normalized_split)
+
+                normalized_row = {
+                    "text": text,
+                    "label": label,
+                    "language": "en",  # Scam Shield is English-only per dataset card
+                    "channel": channel,
+                    "source_id": source["id"],
+                    "source_label": raw_label,
+                    "source": src,
+                    "origin": origin,
+                    "family": family,
+                    "source_split": publisher_split,
+                    "split": normalized_split,
+                    "group_id": gid,
+                }
+                rows_by_split[normalized_split].append(normalized_row)
+
+    # Leakage detection: exact text appearing in multiple splits
+    text_leaks = {gid: splits for gid, splits in text_to_splits.items() if len(splits) > 1}
+    if text_leaks:
+        leak_details = []
+        for gid, splits in text_leaks.items():
+            leak_details.append(f"  group_id={gid[:16]}... splits={sorted(splits)}")
+        raise ValueError(
+            f"Exact-text leakage detected across splits ({len(text_leaks)} groups):\n"
+            + "\n".join(leak_details)
+        )
+
+    # Leakage detection: family/template appearing in multiple splits
+    family_leaks = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
+    if family_leaks:
+        leak_details = []
+        for fam, splits in family_leaks.items():
+            leak_details.append(f"  family={fam} splits={sorted(splits)}")
+        raise ValueError(
+            f"Family/template leakage detected across splits ({len(family_leaks)} families):\n"
+            + "\n".join(leak_details)
+        )
+
+    # Combine all rows
+    all_rows = []
+    for split in ("train", "validation", "test"):
+        all_rows.extend(rows_by_split[split])
+
+    return all_rows
+
+
 def assign_splits(rows: list[dict]) -> None:
     for row in rows:
         bucket = int(row["group_id"][:8], 16) % 100
@@ -77,10 +237,15 @@ def main() -> int:
         source = matches[0]
         if source.get("status") != "approved_for_download":
             raise PermissionError("Source is not approved for automated processing.")
-        if source["id"] != "uci_sms_spam_collection":
-            raise ValueError("No audited parser is implemented for this source yet.")
-        rows = load_uci(source)
-        assign_splits(rows)
+
+        if source["id"] == "uci_sms_spam_collection":
+            rows = load_uci(source)
+            assign_splits(rows)
+        elif source["id"] == "scam_shield_sms":
+            rows = load_scam_shield_csv(source)
+        else:
+            raise ValueError(f"No audited parser is implemented for source: {source['id']}")
+
         PROCESSED.mkdir(parents=True, exist_ok=True)
         output = PROCESSED / f"{source['id']}.jsonl"
         with output.open("w", encoding="utf-8") as stream:
@@ -93,8 +258,9 @@ def main() -> int:
             "labels": dict(Counter(row["label"] for row in rows)),
             "splits": dict(Counter(row["split"] for row in rows)),
             "source_id": source["id"],
-            "warning": "UCI spam labels are not scam/phishing labels; do not relabel them as scams."
         }
+        if source["id"] == "uci_sms_spam_collection":
+            counts["warning"] = "UCI spam labels are not scam/phishing labels; do not relabel them as scams."
         (PROCESSED / f"{source['id']}.summary.json").write_text(
             json.dumps(counts, indent=2) + "\n", encoding="utf-8"
         )
