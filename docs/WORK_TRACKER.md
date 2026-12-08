@@ -1,6 +1,6 @@
 # Nocap AI — Durable Work Tracker
 
-**Last updated:** 2026-12-07  
+**Last updated:** 2026-12-08  
 **Status:** Active — data ingestion and classifier engineering; product is not ready  
 **Canonical repository state:** GitHub branch and commit history  
 **Canonical continuity file:** This document
@@ -157,3 +157,16 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
 - **No implementation work was performed in this continuation:** no source CSVs downloaded, no pipeline code changed, no model trained, and no local Flutter/Android/device tests run.
 - **Next action:** In the local repository, pull the latest branch head, start Claude Code from the repository root, and give it the one-line instruction in the user-facing response. It must begin by reconciling local Git state with this tracker and then execute Task 1 of the plan.
 - **This tracker refresh itself:** its resulting commit becomes the new PR head; obtain its exact SHA from the GitHub PR before beginning the next continuation. This avoids a self-referential SHA inside the file.
+
+
+### 2026-12-08 — Fresh Claude Code onboarding prepared
+
+- **Reason:** The previous Claude Code session/conversation was deleted. A replacement session needs the product and engineering context reconstructed from repository evidence before it resumes implementation.
+- **Verified starting PR head:** `fd1a7313518aa1eb49d6012ed6a79f7dfd8f1e18`.
+- **Created:** `docs/PROJECT_BRIEF_FOR_CLAUDE.md` — full project purpose, actual current implementation, product principles, technical direction, architecture conflict, development history, current Git/CI state, dataset status, roadmap, roles, V1 definition and fresh-session procedure.
+- **Updated:** `docs/CLAUDE_CODE_NEXT_TASK.md` now requires the new session to read the project brief and explain its understanding to the user before continuing Task 1.
+- **Updated:** `CLAUDE.md` now makes the project brief the first required source of context in every fresh session.
+- **Updated:** `reports/latest.md` corrects stale historical status wording: run #36 is successful, and this stage has not downloaded/prepared a training corpus according to the current tracker. The local directory must still be checked before claiming its state.
+- **Important architecture note:** `ARCHITECTURE_PLAN.md` contains an older TWA/WebView proposal, while the actual implementation is Flutter + ONNX Runtime Mobile. The new brief tells Claude Code not to blindly follow the obsolete proposal and to record an architecture decision before any major change.
+- **No product code changed:** no model training, no dataset download, no Flutter implementation and no local tests were performed by this documentation/onboarding task.
+- **Next action:** Fresh Claude Code reads the brief, reports back its understanding, safely syncs the clean local working branch to the live origin head if possible, then resumes DATA-INGEST-02 Task 1.
