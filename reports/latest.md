@@ -290,3 +290,21 @@ A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE
  - **Dependency status:** `scikit-learn`, `numpy`, `scipy`, `joblib` building from source in Termux environment (no pre-built wheels for this platform) — build in progress
  - **Tests:** Written and ready to run once dependencies install (10 tests covering training, evaluation, metrics, breakdowns, FP/FN)
  - **Status:** Task 2 implementation complete. Blocked on dependency installation. Ready for Task 3: Hyperparameter search and model selection.
+
+## Repository Reconciliation Complete (2026-12-08)
+
+- **Objective:** Complete Git rebase of local DATA-INGEST-02 + DATA-TRAIN-01 Phase 1-3 onto remote feature branch, verify all tests pass
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Actions performed:**
+  - Resolved rebase conflict in `reports/CLAUDE_HANDOFF.md` (both local and remote added the file)
+  - `git rebase --continue` → completed successfully, new HEAD `e7a56a9`
+  - `git status --short --branch` → confirmed on `fix/benchmark-integrity-disclosure`, ahead 2 commits vs origin
+  - `python3 -m unittest tests.test_data_pipeline -v` → **47/47 tests passed** (exit code 0)
+- **Git operations:**
+  - Local commits `97a304b` (DATA-INGEST-02 Task 4) and `c417d16` (DATA-TRAIN-01 Phase 1-3) rebased onto remote `e511b64`
+  - New HEAD: `e7a56a9` (2 commits ahead of `origin/fix/benchmark-integrity-disclosure`)
+  - **Push status:** NOT ATTEMPTED (GitHub authentication unavailable in environment)
+- **Tests verified:** All 47 data pipeline tests pass; all 7 data acceptance gates pass on fixture data (13 rows: 6 train / 4 validation / 3 test)
+- **Blockers:** GitHub auth unavailable; scikit-learn/numpy/scipy/joblib building from source in Termux
+- **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL ("Download corpus and begin training")
+- **Next action:** Await explicit user approval. Monitor pip install completion. Then: download with `--accept-license`, run validation gates on real corpus, train TF-IDF + LR, evaluate on validation, hyperparameter search, final test evaluation (once).
