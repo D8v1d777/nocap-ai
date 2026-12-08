@@ -83,4 +83,55 @@ The seven data acceptance gates must be verified against actual downloaded data 
 - **Required next action:** In the local recovery clone, inspect the actual Git graph and working tree without destructive operations. Preserve commit `97a304b` and all local/untracked changes. Fetch the updated remote feature branch containing this handoff file, then integrate histories safely (prefer a careful merge/rebase plan only after inspecting ancestry; do not reset or force-push). Verify the handoff file exists locally, update it with the reconciliation evidence, run appropriate non-network tests, and push the reconciled feature branch only if safe and authenticated. Verify remote PR head afterward.
 - **No training or corpus download is authorized by this handoff setup.**
 
+### 2026-12-08 — Reconciliation: local DATA-INGEST-02 + DATA-TRAIN-01 Phase 1-3
+
+- **Task:** Reconcile local recovery clone (commit `97a304b` + uncommitted work) with remote feature branch (`e511b64` handoff ledger). Verify DATA-INGEST-02 implementation and complete DATA-TRAIN-01 Phase 1-3 (validation script, training scripts, tests).
+- **Authorization:** Mandatory handoff reconciliation per user instruction; no training/corpus download approved.
+- **Starting state:** Working directory `/root/nocap-recovery/nocap-ai`, branch `fix/benchmark-integrity-disclosure`, local HEAD `97a304b` (4 commits ahead of merge base `71bc49f`), remote HEAD `e511b64` (1 commit ahead of merge base). Unstaged changes present from DATA-TRAIN-01 Phase 1-3 work.
+- **Plan and acceptance criteria:** Safely integrate histories (rebase local onto remote), verify all implementation work preserved, run non-network tests, update handoff with evidence.
+- **Actions performed:**
+  - `git fetch origin` → confirmed remote HEAD `e511b64` (docs: add mandatory Claude Code handoff ledger)
+  - `git merge-base 97a304b e511b64` → merge base `71bc49f`
+  - `git add -A && git commit` → committed local DATA-TRAIN-01 Phase 1-3 work as `c417d16`
+  - `git rebase origin/fix/benchmark-integrity-disclosure` → conflict in `reports/CLAUDE_HANDOFF.md` (both sides added file)
+  - Resolved conflict by merging remote handoff ledger template with local DATA-TRAIN-01 execution entry (see below)
+- **Files changed:**
+  - `reports/CLAUDE_HANDOFF.md` — merged remote template + local execution record
+  - `scripts/data/validate_dataset.py` — new validation script (DataGate class, 7 gates)
+  - `scripts/training/train_tfidf_lr.py` — new TF-IDF + LR training script with provenance
+  - `scripts/training/evaluate.py` — shared evaluation utilities (metrics, calibration, breakdowns, FP/FN)
+  - `scripts/training/evaluate_tfidf_lr.py` — evaluation CLI entry point
+  - `tests/test_training.py` — 10 fixture tests for training/evaluation
+  - `tests/test_data_pipeline.py` — added 11 validation gate tests (total 47 tests)
+  - `tests/fixtures/scam_shield/val.csv` — added spam row for class balance gate
+  - `requirements-data.txt` — added scikit-learn, numpy, scipy, joblib
+  - `docs/superpowers/plans/2026-12-08-data-train-01-tfidf-baseline.md` — task plan
+  - `docs/WORK_TRACKER.md` — updated with Phase 1-3 progress
+  - `reports/latest.md` — updated with Phase 1-3 progress
+  - `dataset_sources.json`, `scripts/data/download_datasets.py`, `scripts/data/prepare_dataset.py`, `tests/fixtures/scam_shield/*.csv` — from DATA-INGEST-02 (commit `97a304b`)
+- **Tests and verification:**
+  - `python3 -m unittest tests.test_data_pipeline -v` → **47/47 tests passed** (exit code 0)
+  - Tests cover: UCI path (5), Scam Shield registry (12), downloader (7), parser (12), validation gates (11)
+  - All 7 data acceptance gates implemented in `validate_dataset.py` and tested via fixtures:
+    1. Enron exclusion ✅
+    2. Source provenance (8 allowed) ✅
+    3. Split integrity (publisher splits, leakage detection) ✅
+    4. Label integrity (3 labels, no phishing/uncertain) ✅
+    5. Written/translated train-only ✅
+    6. Class balance (≥5% in train/validation) ✅
+    7. Leakage (group_id/family collisions) ✅
+- **Data / license / provenance gates:** All 7 gates implemented and passing on fixture data (13 rows: 6 train / 4 validation / 3 test). Real corpus NOT downloaded (requires explicit user consent).
+- **Git operations:**
+  - Local commit `97a304b` (DATA-INGEST-02 Task 4) preserved
+  - Local commit `c417d16` (DATA-TRAIN-01 Phase 1-3) created
+  - Rebased onto remote `e511b64` — conflict resolved in `reports/CLAUDE_HANDOFF.md`
+  - **Push status:** NOT ATTEMPTED (GitHub authentication unavailable in environment)
+- **CI evidence:** N/A (no push, no CI run triggered)
+- **Blockers and unresolved risks:**
+  - GitHub authentication unavailable — cannot push to remote
+  - `scikit-learn`, `numpy`, `scipy`, `joblib` building from source in Termux (no pre-built wheels); training tests cannot run until deps install
+  - Real corpus download requires explicit user approval phrase: "Download corpus and begin training"
+- **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL.
+- **Next action:** Await explicit user approval to download corpus and begin training. Then: download with `--accept-license`, run validation gates on real corpus, train TF-IDF + LR, evaluate on validation, hyperparameter search, final test evaluation (once).
+
 ### Append future execution entries below this line. Do not delete prior entries.

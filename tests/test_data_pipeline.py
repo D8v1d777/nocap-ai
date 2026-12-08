@@ -18,6 +18,7 @@ def load_script(name, relative_path):
 
 downloader = load_script("download_datasets", "scripts/data/download_datasets.py")
 preparer = load_script("prepare_dataset", "scripts/data/prepare_dataset.py")
+validator = load_script("validate_dataset", "scripts/data/validate_dataset.py")
 
 
 class DatasetPipelineTests(unittest.TestCase):
@@ -231,8 +232,8 @@ class DatasetPipelineTests(unittest.TestCase):
     def test_scam_shield_parser_loads_all_three_splits(self):
         """Parser should load train.csv, val.csv, test.csv from raw directory."""
         rows = preparer.load_scam_shield_csv(self.source)
-        # 6 train + 3 val + 3 test = 12 rows (no enron in fixtures)
-        self.assertEqual(len(rows), 12)
+        # 6 train + 4 val + 3 test = 13 rows (no enron in fixtures)
+        self.assertEqual(len(rows), 13)
         splits = {r["split"] for r in rows}
         self.assertEqual(splits, {"train", "validation", "test"})
 
@@ -243,8 +244,8 @@ class DatasetPipelineTests(unittest.TestCase):
         with (raw_dir / "train.csv").open("a", encoding="utf-8") as f:
             f.write('\n"Enron email",safe,fam_enron,email,real,enron\n')
         rows = preparer.load_scam_shield_csv(self.source)
-        # Should still be 12 rows (enron excluded)
-        self.assertEqual(len(rows), 12)
+        # Should still be 13 rows (enron excluded)
+        self.assertEqual(len(rows), 13)
         sources = {r["source"] for r in rows}
         self.assertNotIn("enron", sources)
 
@@ -265,9 +266,9 @@ class DatasetPipelineTests(unittest.TestCase):
         split_counts = {}
         for r in rows:
             split_counts[r["split"]] = split_counts.get(r["split"], 0) + 1
-        # train.csv has 6 rows, val.csv has 3, test.csv has 3
+        # train.csv has 6 rows, val.csv has 4, test.csv has 3
         self.assertEqual(split_counts["train"], 6)
-        self.assertEqual(split_counts["validation"], 3)
+        self.assertEqual(split_counts["validation"], 4)
         self.assertEqual(split_counts["test"], 3)
 
     def test_scam_shield_parser_preserves_three_labels(self):
@@ -340,6 +341,239 @@ class DatasetPipelineTests(unittest.TestCase):
             self.assertEqual(r["language"], "en")
             self.assertIn(r["split"], {"train", "validation", "test"})
             self.assertEqual(len(r["group_id"]), 64)
+
+    # --- Validation script tests (DATA-TRAIN-01 Task 1) ---
+
+    def setUp_validation(self):
+        """Create temporary processed data for validation tests."""
+        self.val_tmp_dir = Path(tempfile.mkdtemp(prefix="nocap_val_test_"))
+        self._original_processed = validator.PROCESSED
+        validator.PROCESSED = self.val_tmp_dir / ".training-data" / "processed"
+        validator.PROCESSED.mkdir(parents=True)
+        # Use the same source config
+        registry = json.loads((ROOT / "dataset_sources.json").read_text(encoding="utf-8"))
+        self.val_source = next(x for x in registry["sources"] if x["id"] == "scam_shield_sms")
+
+    def tearDown_validation(self):
+        validator.PROCESSED = self._original_processed
+        shutil.rmtree(self.val_tmp_dir, ignore_errors=True)
+
+    def _write_processed_files(self, rows: list[dict], summary: dict):
+        """Helper to write processed JSONL and summary JSON for validation tests."""
+        jsonl_path = validator.PROCESSED / "scam_shield_sms.jsonl"
+        summary_path = validator.PROCESSED / "scam_shield_sms.summary.json"
+        with jsonl_path.open("w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row) + "\n")
+        with summary_path.open("w", encoding="utf-8") as f:
+            json.dump(summary, f)
+
+    def _make_base_row(self, **overrides) -> dict:
+        """Create a base valid row with optional overrides."""
+        base = {
+            "text": "test message",
+            "label": "safe",
+            "language": "en",
+            "channel": "sms",
+            "source_id": "scam_shield_sms",
+            "source_label": "safe",
+            "source": "imc2025",
+            "origin": "real",
+            "family": "fam1",
+            "source_split": "train",
+            "split": "train",
+            "group_id": "a" * 64,
+        }
+        base.update(overrides)
+        return base
+
+    def _make_gate(self, rows: list[dict], summary: dict) -> validator.DataGate:
+        """Helper to create a DataGate with data loaded."""
+        self._write_processed_files(rows, summary)
+        gate = validator.DataGate("scam_shield_sms")
+        gate.load_data()
+        return gate
+
+    def test_validation_gate_1_enron_excluded(self):
+        """Gate 1: Enron rows excluded."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(source="imc2025", text="msg1", group_id="a" * 64, split="train"),
+                self._make_base_row(source="enron", text="msg2", group_id="b" * 64, split="train"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 2}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_1_licence_exclusion()
+            self.assertFalse(passed, "Should fail when enron rows present")
+            self.assertIn("enron", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_1_enron_absent_passes(self):
+        """Gate 1: Passes when no enron rows."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(source="imc2025", text="msg1", group_id="a" * 64, split="train"),
+                self._make_base_row(source="mishra_soni", text="msg2", group_id="b" * 64, split="train"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 2}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_1_licence_exclusion()
+            self.assertTrue(passed, f"Should pass when no enron rows: {msg}")
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_2_source_provenance(self):
+        """Gate 2: Only allowed sources present."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(source="imc2025", text="msg1", group_id="a" * 64, split="train"),
+                self._make_base_row(source="unknown_src", text="msg2", group_id="b" * 64, split="train"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 2}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_2_source_provenance()
+            self.assertFalse(passed, "Should fail with unknown source")
+            self.assertIn("unknown_src", msg)
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_3_split_integrity_leakage(self):
+        """Gate 3: Detects group_id leakage across splits."""
+        self.setUp_validation()
+        try:
+            # Same group_id in train and validation
+            gid = "c" * 64
+            rows = [
+                self._make_base_row(text="same text", group_id=gid, split="train"),
+                self._make_base_row(text="same text", group_id=gid, split="validation"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 1, "validation": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_3_split_integrity()
+            self.assertFalse(passed, "Should fail with group_id leakage")
+            self.assertIn("leakage", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_3_split_integrity_family_leakage(self):
+        """Gate 3: Detects family leakage across splits."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(family="fam_leak", text="msg1", group_id="a" * 64, split="train"),
+                self._make_base_row(family="fam_leak", text="msg2", group_id="b" * 64, split="validation"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 1, "validation": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_3_split_integrity()
+            self.assertFalse(passed, "Should fail with family leakage")
+            self.assertIn("family", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_4_label_integrity(self):
+        """Gate 4: Invalid label (phishing) rejected."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(label="phishing", text="msg1", group_id="a" * 64, split="train"),
+            ]
+            summary = {"rows": 1, "labels": {"phishing": 1}, "splits": {"train": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_4_label_integrity()
+            self.assertFalse(passed, "Should fail with invalid label")
+            self.assertIn("phishing", msg)
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_4_label_integrity_missing_labels(self):
+        """Gate 4: Missing required labels (safe/spam/scam) rejected."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(label="safe", text="msg1", group_id="a" * 64, split="train"),
+            ]
+            summary = {"rows": 1, "labels": {"safe": 1}, "splits": {"train": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_4_label_integrity()
+            self.assertFalse(passed, "Should fail with missing labels")
+            self.assertIn("missing", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_5_written_translated_train_only(self):
+        """Gate 5: Written/translated only in train split."""
+        self.setUp_validation()
+        try:
+            rows = [
+                self._make_base_row(origin="written", text="msg1", group_id="a" * 64, split="validation"),
+            ]
+            summary = {"rows": 1, "labels": {"safe": 1}, "splits": {"validation": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_5_written_translated_train_only()
+            self.assertFalse(passed, "Should fail with written in validation")
+            self.assertIn("written", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_6_class_balance(self):
+        """Gate 6: Flags class < 5% in train/validation."""
+        self.setUp_validation()
+        try:
+            # Create train split with 99 safe, 1 spam, 0 scam -> scam is 0%
+            rows = []
+            for i in range(99):
+                rows.append(self._make_base_row(label="safe", text=f"safe{i}", group_id=f"{i:064d}", split="train"))
+            rows.append(self._make_base_row(label="spam", text="spam1", group_id="z" * 64, split="train"))
+            # Add validation rows too (need at least one row per split for gate to check)
+            rows.append(self._make_base_row(label="safe", text="val1", group_id="y" * 64, split="validation"))
+            rows.append(self._make_base_row(label="spam", text="val2", group_id="x" * 64, split="validation"))
+            # No scam rows in train -> 0%
+            summary = {"rows": 102, "labels": {"safe": 100, "spam": 2}, "splits": {"train": 100, "validation": 2}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_6_class_balance()
+            self.assertFalse(passed, "Should fail with class < 5%")
+            self.assertIn("scam", msg)
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_gate_7_leakage_reverify(self):
+        """Gate 7: Re-verifies zero leakage."""
+        self.setUp_validation()
+        try:
+            gid = "d" * 64
+            rows = [
+                self._make_base_row(text="same", group_id=gid, split="train"),
+                self._make_base_row(text="same", group_id=gid, split="test"),
+            ]
+            summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 1, "test": 1}}
+            gate = self._make_gate(rows, summary)
+            passed, msg = gate.gate_7_leakage()
+            self.assertFalse(passed, "Should fail with leakage")
+            self.assertIn("leakage", msg.lower())
+        finally:
+            self.tearDown_validation()
+
+    def test_validation_all_gates_pass_on_valid_fixture(self):
+        """All 7 gates should pass on the valid fixture data."""
+        self.setUp_validation()
+        try:
+            # Use the actual fixture data processed through prepare_dataset
+            rows = preparer.load_scam_shield_csv(self.source)
+            summary = {
+                "rows": len(rows),
+                "labels": {"safe": 6, "spam": 3, "scam": 4},
+                "splits": {"train": 6, "validation": 4, "test": 3},
+            }
+            self._write_processed_files(rows, summary)
+            gate = validator.DataGate("scam_shield_sms")
+            self.assertTrue(gate.run_all_gates(), "All gates should pass on valid fixture data")
+        finally:
+            self.tearDown_validation()
 
 
 if __name__ == "__main__":

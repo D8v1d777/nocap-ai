@@ -1,2 +1,8 @@
 # Dataset acquisition and normalization use Python standard library only.
 # Training dependencies will be pinned separately after baseline/model selection.
+
+# DATA-TRAIN-01: TF-IDF + Logistic Regression baseline dependencies
+scikit-learn>=1.3.0
+numpy>=1.24.0
+scipy>=1.10.0
+joblib>=1.3.0
