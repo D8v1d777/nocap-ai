@@ -135,10 +135,18 @@ def compute_calibration(y_true: list[str], y_proba: np.ndarray, labels: list[str
         prob_true, prob_pred = calibration_curve(
             y_true_bin[:, i], y_proba[:, i], n_bins=n_bins, strategy="uniform"
         )
-        # Expected Calibration Error
-        bin_counts = np.histogram(y_proba[:, i], bins=n_bins, range=(0, 1))[0]
-        bin_weights = bin_counts / len(y_proba[:, i])
-        ece = np.sum(bin_weights * np.abs(prob_true - prob_pred))
+        # Expected Calibration Error - use the actual bins from calibration_curve
+        # calibration_curve may return fewer bins if insufficient samples
+        n_actual_bins = len(prob_true)
+        if n_actual_bins == 0:
+            ece = 0.0
+        else:
+            # Compute bin edges that match calibration_curve's output
+            bin_edges = np.linspace(0, 1, n_bins + 1)
+            bin_counts = np.histogram(y_proba[:, i], bins=bin_edges)[0]
+            # Use only the bins that calibration_curve actually returned
+            bin_weights = bin_counts[:n_actual_bins] / len(y_proba[:, i])
+            ece = np.sum(bin_weights * np.abs(prob_true - prob_pred))
         ece_values.append(ece)
 
         calibration_data[label] = {

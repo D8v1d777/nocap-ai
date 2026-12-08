@@ -162,7 +162,7 @@ def main() -> int:
             "max_iter": args.max_iter,
             "class_weight": args.class_weight if args.class_weight != "none" else None,
             "solver": "lbfgs",
-            "multi_class": "multinomial",
+            # multi_class removed: default is "multinomial" for lbfgs solver with multi-class (sklearn >= 1.5)
         }
 
         # Train model

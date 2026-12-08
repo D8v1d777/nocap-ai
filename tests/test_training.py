@@ -36,10 +36,12 @@ class TrainingTests(unittest.TestCase):
         # Monkey-patch paths
         self._original_processed = training.PROCESSED
         self._original_models = training.MODELS
+        self._original_root = training.ROOT
         self._original_eval_processed = evaluate.PROCESSED
 
         training.PROCESSED = self.processed_dir
         training.MODELS = self.models_dir
+        training.ROOT = self.tmp_dir  # For relative_to(ROOT) in save_model_artifacts
         evaluate.PROCESSED = self.processed_dir
 
         # Create minimal processed JSONL for testing
@@ -49,6 +51,7 @@ class TrainingTests(unittest.TestCase):
     def tearDown(self):
         training.PROCESSED = self._original_processed
         training.MODELS = self._original_models
+        training.ROOT = self._original_root
         evaluate.PROCESSED = self._original_eval_processed
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
@@ -147,7 +150,7 @@ class TrainingTests(unittest.TestCase):
             texts=["hello", "buy now", "verify account"] * 4,  # 12 samples
             labels=["safe", "spam", "scam"] * 4,
             vectorizer_config={"max_features": 100, "ngram_range": (1, 1), "min_df": 1, "sublinear_tf": True},
-            model_config={"C": 1.0, "max_iter": 100, "class_weight": "balanced", "solver": "lbfgs", "multi_class": "multinomial"},
+            model_config={"C": 1.0, "max_iter": 100, "class_weight": "balanced", "solver": "lbfgs"},
             random_seed=42,
         )
         self.assertIsNotNone(provenance)
@@ -167,7 +170,7 @@ class TrainingTests(unittest.TestCase):
         provenance = training.save_model_artifacts(
             pipeline, self.source_id,
             vectorizer_config={"max_features": 100, "ngram_range": (1, 1), "min_df": 1, "sublinear_tf": True},
-            model_config={"C": 1.0, "max_iter": 100, "class_weight": "balanced", "solver": "lbfgs", "multi_class": "multinomial"},
+            model_config={"C": 1.0, "max_iter": 100, "class_weight": "balanced", "solver": "lbfgs"},
             random_seed=42,
             labels=["safe", "spam", "scam"],
         )
