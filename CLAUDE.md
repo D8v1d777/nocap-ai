@@ -19,10 +19,11 @@
 
 Read these files before doing project work, in this order:
 
-1. `docs/WORK_TRACKER.md` — current state, evidence, completed work, blockers and next action.
-2. The active plan named in the tracker (currently `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`).
-3. `docs/CLAUDE_CODE_NEXT_TASK.md` — the current execution brief.
-4. `docs/TRAINING_DATA_SOURCES.md`, `dataset_sources.json`, and the relevant implementation/tests.
+1. `docs/PROJECT_BRIEF_FOR_CLAUDE.md` — full product purpose, history, actual state, V1 definition and roadmap.
+2. `docs/WORK_TRACKER.md` — current state, evidence, completed work, blockers and next action.
+3. The active plan named in the tracker (currently `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`).
+4. `docs/CLAUDE_CODE_NEXT_TASK.md` — the current execution brief.
+5. `docs/TRAINING_DATA_SOURCES.md`, `dataset_sources.json`, and the relevant implementation/tests.
 
 Do not rely on chat history as the project record. Git history, the tracker, the plan, tests and CI output are the durable record.
 
