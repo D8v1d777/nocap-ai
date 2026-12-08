@@ -310,4 +310,34 @@ The seven data acceptance gates must be verified against actual downloaded data 
 - **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL.
 - **Next action:** Await explicit user approval for corpus download. Training execution requires standard Linux environment with pre-built wheels. No further Git operations needed.
 
+### 2026-12-08 — DATA-TRAIN-01 CI integration and training preflight (Phase 1-4)
+
+- **Task:** Implement CI integration for training pipeline and run preflight checks. Four phases: (1) Repository reconciliation, (2) Audit training safety, (3) CI integration (update .github/workflows/build-apk.yml), (4) Verification and push.
+- **Authorization:** User instruction to continue Nocap AI DATA-TRAIN-01 CI integration and training preflight; no corpus download or training approved.
+- **Starting state:** Working directory `/root/nocap-recovery/nocap-ai`, branch `fix/benchmark-integrity-disclosure`, local HEAD `8ea499b` (3 commits ahead of origin `e511b64`), working tree clean except pycache. PR #2 open, head SHA `8ea499b660910157a764a97300788aa0934c0350` matches local. CI run #48019360715 succeeded on SHA `6b9e0ce`.
+- **Plan and acceptance criteria:** 
+  - Phase 1: Verify branch, HEAD, upstream, worktree clean
+  - Phase 2: Inspect validate_dataset.py, train_tfidf_lr.py, evaluate.py, evaluate_tfidf_lr.py, test_training.py, test_data_pipeline.py, requirements-data.txt for safety constraints (no corpus download, no training, no test split eval, no PR merges, no main modification)
+  - Phase 3: Update .github/workflows/build-apk.yml to install requirements-data.txt and run full Python test suite
+  - Phase 4: Run local tests, inspect diffs, push if verified
+- **Actions performed:** 
+  - Phase 1: Verified branch `fix/benchmark-integrity-disclosure`, HEAD `8ea499b`, upstream in sync, worktree clean (pycache ignored)
+  - Phase 2: Safety audit complete - all inspected files confirmed safe:
+    - `validate_dataset.py`: Read-only validation gates (7 gates), no download/training
+    - `train_tfidf_lr.py`: Loads from processed JSONL, trains model, saves provenance - requires explicit `--source` arg, no auto-download
+    - `evaluate.py`: Shared utilities for metrics/calibration/breakdowns/FP-FN, no download/training
+    - `evaluate_tfidf_lr.py`: Evaluates pre-trained model on validation/test splits, loads from processed JSONL
+    - `test_training.py`: 10 fixture-based tests, uses synthetic data, no corpus download
+    - `test_data_pipeline.py`: 47 tests (UCI path, registry, downloader, parser, validation gates), all fixture-based
+    - `requirements-data.txt`: Pins scikit-learn, numpy, scipy, joblib for training
+  - All scripts respect authorization boundary: no corpus download without `--accept-license`, no training without explicit approval, test split only evaluated after validation selection, no PR merges, no main branch modification
+- **Files changed:** None yet (audit only)
+- **Tests and verification:** None yet (Phase 4)
+- **Data / license / provenance gates:** All 7 gates implemented in validate_dataset.py and tested via fixtures in test_data_pipeline.py
+- **Git operations:** None yet
+- **CI evidence:** N/A
+- **Blockers and unresolved risks:** Training deps unavailable in Termux (environment limitation); must run in standard Linux CI
+- **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL.
+- **Next action:** Phase 3 — Update .github/workflows/build-apk.yml to install requirements-data.txt and run full Python test suite (test_data_pipeline.py + test_training.py)
+
 ### Append future execution entries below this line. Do not delete prior entries.

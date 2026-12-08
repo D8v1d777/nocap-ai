@@ -43,8 +43,14 @@ jobs:
       with:
         python-version: '3.11'
 
+    - name: Install Python data/training dependencies
+      run: pip install -r requirements-data.txt
+
     - name: Test dataset pipeline (no downloads)
       run: python -m unittest discover -s tests -p 'test_data_pipeline.py' -v
+
+    - name: Test training pipeline (fixtures only)
+      run: python -m unittest discover -s tests -p 'test_training.py' -v
 
     - name: Setup Java 17
       uses: actions/setup-java@v4

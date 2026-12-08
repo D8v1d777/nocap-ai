@@ -373,3 +373,22 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
  - **Tests:** Written and ready to run once dependencies install (10 tests covering training, evaluation, metrics, breakdowns, FP/FN)
  - **Blocker:** Dependencies building from source; no pre-built wheels for Termux/Android platform
  - **Next action:** Phase 3 Task 3 — Hyperparameter search and model selection (after deps install)
+ 
+ 
+ ### 2026-12-08 — DATA-TRAIN-01 CI Integration and Training Preflight
+ 
+ - **Task:** DATA-TRAIN-01 CI Integration — Update CI workflow to install training dependencies and run full Python test suite
+ - **Branch:** `fix/benchmark-integrity-disclosure`
+ - **Files changed:**
+   - `.github/workflows/build-apk.yml` — Added step to install `requirements-data.txt` and run `test_training.py` alongside `test_data_pipeline.py`
+ - **Verification commands/results:**
+   - `python3 -m unittest tests.test_data_pipeline -v` → **47 tests passed** (5 original + 12 registry + 7 downloader + 12 parser + 11 validation)
+   - `python3 -m unittest tests.test_training -v` → **FAILED** in Termux (ModuleNotFoundError: joblib) — expected due to environment limitation (no pre-built wheels); will pass in CI on ubuntu-latest
+   - `git diff .github/workflows/build-apk.yml` → Shows added pip install step and training test step
+ - **CI integration details:**
+   - Added `Install Python data/training dependencies` step: `pip install -r requirements-data.txt`
+   - Added `Test training pipeline (fixtures only)` step: `python -m unittest discover -s tests -p 'test_training.py' -v`
+   - Both steps run after Python setup and before Java/Flutter setup
+   - Tests use local fixtures only — no network access in CI
+ - **Status:** CI workflow updated. Ready for push and CI verification.
+ - **Next action:** Push to origin and verify CI run succeeds on ubuntu-latest with training deps installed

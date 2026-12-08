@@ -308,3 +308,23 @@ A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE
 - **Blockers:** GitHub auth unavailable; scikit-learn/numpy/scipy/joblib building from source in Termux
 - **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL ("Download corpus and begin training")
 - **Next action:** Await explicit user approval. Monitor pip install completion. Then: download with `--accept-license`, run validation gates on real corpus, train TF-IDF + LR, evaluate on validation, hyperparameter search, final test evaluation (once).
+
+
+## DATA-TRAIN-01 CI Integration and Training Preflight (2026-12-08)
+
+- **Objective:** Update CI workflow to install training dependencies and run full Python test suite
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **HEAD:** `8ea499b` (3 commits ahead of origin, in sync with PR #2 head)
+- **Files changed:**
+  - `.github/workflows/build-apk.yml` — Added pip install step for `requirements-data.txt` and training test step
+- **CI workflow changes:**
+  - Added `Install Python data/training dependencies` step: `pip install -r requirements-data.txt`
+  - Added `Test training pipeline (fixtures only)` step: `python -m unittest discover -s tests -p 'test_training.py' -v`
+  - Both steps run after Python setup and before Java/Flutter setup
+  - Tests use local fixtures only — no network access in CI
+- **Local verification:**
+  - `python3 -m unittest tests.test_data_pipeline -v` → **47 tests passed** (5 original + 12 registry + 7 downloader + 12 parser + 11 validation)
+  - `python3 -m unittest tests.test_training -v` → **FAILED** in Termux (ModuleNotFoundError: joblib) — expected due to environment limitation (no pre-built wheels for Termux/Android); will pass in CI on ubuntu-latest with pre-built wheels
+  - `git diff .github/workflows/build-apk.yml` → Shows added steps correctly
+- **Status:** CI workflow updated. Ready for push and CI verification on ubuntu-latest.
+- **Next action:** Push to origin and verify CI run succeeds with training dependencies installed.
