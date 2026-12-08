@@ -72,7 +72,7 @@ The 128.85 MiB value is a CI-generated artifact size, not a physical-device meas
 - Added a CI step to run the Python data-pipeline tests without downloading datasets. The workflow now watches the dataset registry and data pipeline paths.
 
 - Expanded the source audit using current publisher dataset cards: Scam Shield SMS v2.0 provides 48,382 English safe/spam/scam SMS/chat/email rows with supplied train/validation/test splits; component-level source licences require excluding Enron-Spam pending rights review. Indian Scam SMS (synthetic, audited) provides 1,580 synthetic examples across English, Hindi and code-mixed regional styles, but must be train-only and its generator-provider terms require review. Two recent Zenodo email corpora were also catalogued as separate-channel candidates.
-- Downloaded raw data and generated processed data are ignored under `.training-data/`; no dataset payload was committed.
+- `.training-data/` is intended for ignored raw/processed data. The current work tracker records that no corpus has been downloaded or prepared for training in this stage; verify the local directory and Git ignore state before any future ingestion. No dataset payload should be committed.
 - Mendeley and Hugging Face sources remain manual-review-only until exact downloadable files, provenance and source-level rights are audited.
 - **Verification:** The first pipeline CI run (#34, `47830349544`) failed one fixture test: it used a literal backslash-n rather than a newline. Four other tests passed. Corrected the fixture in commit `8617cf19bf5e4590855cc6ea858942d7b3686e4b`; retry run #36 (`47830415210`) has passed all five Python data-pipeline tests and is continuing through the Android build. Final workflow conclusion remains pending. No training has occurred and no classifier exists yet.
 - **Next:** inspect the CI run, fix failures, then add schema/PII/duplicate-conflict validation and a baseline training/evaluation pipeline. Do not train on the UCI spam label as if it were a scam label.
@@ -91,3 +91,12 @@ The 128.85 MiB value is a CI-generated artifact size, not a physical-device meas
 - PR #2 remains open and draft. Its base `main` SHA remains `f856986d71dbca97a84fcb7c187a29cba86866f5`; no merge is performed.
 - This CI success validates the feasibility build and the current automated test suite only. It does not establish scam-classification quality, production readiness, or physical-device installation/performance.
 - Durable continuation state and the next Claude Code task are in `docs/WORK_TRACKER.md`, `docs/CLAUDE_CODE_NEXT_TASK.md`, and `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`.
+
+
+## Fresh-session onboarding and current-state correction (2026-12-08)
+
+A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE.md`. A new Claude Code session must read it before resuming work. It explains the product goal, current feasibility-only implementation, architecture-document conflict, engineering history, dataset status, current task, V1 acceptance gates and role boundaries.
+
+**Correction of stale report text:** Earlier paragraphs in this report contain historical status statements that were superseded by the CI verification update below. The authoritative current CI evidence is run #36: completed successfully on `8617cf19bf5e4590855cc6ea858942d7b3686e4b`. The earlier sentence implying the Android build was still continuing/pending is stale. Also, the earlier wording that could be read as confirming an actual dataset download is corrected: the current work tracker states no corpus has been downloaded/prepared for training in this stage. Check the actual local `.training-data/` directory and Git status before claiming otherwise.
+
+**Current active work:** DATA-INGEST-02 — source-audited Scam Shield SMS v2.0 ingestion. No model training, classifier integration or production release is in scope until this data gate is resolved.
