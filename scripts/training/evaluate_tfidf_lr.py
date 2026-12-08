@@ -9,6 +9,10 @@ from pathlib import Path
 
 import joblib
 
+# Add scripts/training to path for local module imports
+TRAINING_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TRAINING_DIR))
+
 from evaluate import evaluate_split, save_evaluation_report
 
 ROOT = Path(__file__).resolve().parents[2]
