@@ -11,7 +11,7 @@ You are the implementation engineer for Nocap AI. Work from repository evidence,
 - Required branch: `fix/benchmark-integrity-disclosure`
 - Draft PR: https://github.com/D8v1d777/nocap-ai/pull/2
 - Base branch `main` must remain untouched. Do not merge either open PR.
-- Read `CLAUDE.md` and `docs/WORK_TRACKER.md` before doing anything else.
+- Read `CLAUDE.md`, `docs/PROJECT_BRIEF_FOR_CLAUDE.md`, and `docs/WORK_TRACKER.md` before doing anything else. The project brief reconstructs the product, history, actual implementation state, architecture conflict, V1 definition and current task for a fresh session.
 - Active implementation plan: `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`.
 - Source research: `docs/TRAINING_DATA_SOURCES.md`; source registry: `dataset_sources.json`.
 </context>
@@ -21,6 +21,7 @@ Execute the active plan in order. The next concrete deliverable is a source-audi
 </task>
 
 <investigate_before_implementing>
+0. Read `docs/PROJECT_BRIEF_FOR_CLAUDE.md` completely. Then give the user a concise comprehension summary covering product goal, what is implemented, what is not implemented, branch/PR state, current task and immediate next steps. Do not ask the user to repeat context; then continue with the investigation below.
 1. Run `pwd`, `git status --short --branch`, `git branch --show-current`, `git log -5 --oneline`, and record the current HEAD SHA.
 2. Stop if the branch is not `fix/benchmark-integrity-disclosure` or the worktree contains unfamiliar/uncommitted changes. Never discard or overwrite them.
 3. Read `docs/WORK_TRACKER.md`, this brief, the full active plan, `CLAUDE.md`, `dataset_sources.json`, `docs/TRAINING_DATA_SOURCES.md`, `scripts/data/download_datasets.py`, `scripts/data/prepare_dataset.py`, `tests/test_data_pipeline.py`, `docs/DATA_PIPELINE.md` and the CI workflow.
