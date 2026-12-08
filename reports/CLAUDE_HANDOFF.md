@@ -232,4 +232,82 @@ The seven data acceptance gates must be verified against actual downloaded data 
   - `docs/DATA_CARD.md` is present on feature branch
   - PR #2 head updated to `e7a56a9`
 
+### 2026-12-08 — Documentation commit and push attempt (publication task)
+
+- **Task:** Stage and commit documentation updates (`reports/CLAUDE_HANDOFF.md`, `reports/latest.md`), push feature branch to GitHub
+- **Authorization:** Publication task per user instruction; no training/corpus download approved
+- **Starting state:** Local HEAD `e7a56a9`, 2 commits ahead of `origin/fix/benchmark-integrity-disclosure` (`e511b64`); two modified documentation files unstaged
+- **Plan and acceptance criteria:** Stage only the two documentation files, commit with accurate message, push normally, verify remote state
+- **Actions performed:**
+  - `git diff reports/CLAUDE_HANDOFF.md` → verified three new execution entries
+  - `git diff reports/latest.md` → verified repository reconciliation entry
+  - `git diff --check` → no whitespace errors
+  - `python3 -m unittest tests.test_data_pipeline -v` → **47/47 tests passed** (exit code 0)
+  - `git add reports/CLAUDE_HANDOFF.md reports/latest.md` → staged only documentation files (pycache NOT staged)
+  - `git commit -m "docs: update handoff ledger and latest report with execution history"` → new commit `6b9e0ce`
+  - `git push origin fix/benchmark-integrity-disclosure` → **FAILED** (exit code 128)
+  - Error: `fatal: could not read Username for 'https://github.com': No such device or address`
+- **Files changed:**
+  - `reports/CLAUDE_HANDOFF.md` — added three execution entries (rebase completion, dependency failure, push attempt)
+  - `reports/latest.md` — added repository reconciliation entry
+  - Commit `6b9e0ce` created locally (2 files, 116 insertions)
+- **Tests and verification:**
+  - `python3 -m unittest tests.test_data_pipeline -v` → **47/47 tests passed** in 1.606s
+  - All 7 data acceptance gates pass on fixture data (13 rows: 6 train / 4 validation / 3 test)
+  - `git diff --check` → clean
+- **Git operations:**
+  - Local commits now ahead: `05f7d01` (DATA-INGEST-02 Task 4), `e7a56a9` (DATA-TRAIN-01 Phase 1-3), `6b9e0ce` (documentation update)
+  - Local HEAD: `6b9e0ce` (3 commits ahead of `origin/fix/benchmark-integrity-disclosure` at `e511b64`)
+  - Remote HEAD: `e511b64` (docs: add mandatory Claude Code handoff ledger)
+  - **Push result:** BLOCKED — GitHub authentication unavailable in this environment
+- **CI evidence:** N/A (no push, no CI run triggered)
+- **Blockers and unresolved risks:**
+  - **CRITICAL:** GitHub credentials not configured in this execution environment
+  - Remote feature branch missing: `docs/DATA_CARD.md`, complete `CLAUDE_HANDOFF.md`, `scripts/data/validate_dataset.py`, `scripts/training/*`, `tests/test_training.py`, and all Phase 1-3 work plus documentation commit
+- **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL.
+- **Next action:** Run push from authenticated environment:
+  ```bash
+  cd /root/nocap-recovery/nocap-ai && git push origin fix/benchmark-integrity-disclosure
+  ```
+  After push, verify on GitHub:
+  - Remote branch SHA matches local HEAD `6b9e0ce`
+  - `reports/CLAUDE_HANDOFF.md` contains full execution history (4 entries)
+  - `docs/DATA_CARD.md` is present on feature branch
+  - PR #2 head updated to `6b9e0ce`
+
+### 2026-12-08 — GitHub authentication resolved and push succeeded
+
+- **Task:** Authenticate GitHub CLI via device flow, push feature branch to remote, verify publication
+- **Authorization:** Publication task per user instruction; no training/corpus download approved
+- **Starting state:** Local HEAD `6b9e0ce`, 3 commits ahead of `origin/fix/benchmark-integrity-disclosure` (`e511b64`); GitHub CLI installed but unauthenticated
+- **Plan and acceptance criteria:** Authenticate via device flow, configure Git, push normally, verify remote SHA matches local, confirm PR #2 updated, check CI status
+- **Actions performed:**
+  - `gh auth login --hostname github.com --git-protocol https --web` → device flow initiated
+  - **User authorized** via https://github.com/login/device with code `14E7-F9D7` (9th attempt)
+  - `gh auth status` → confirmed logged in as `D8v1d777` with `repo` scope
+  - `gh auth setup-git` → configured Git credential helper
+  - `git push origin fix/benchmark-integrity-disclosure` → **SUCCEEDED**
+    - Output: `e511b64..6b9e0ce  fix/benchmark-integrity-disclosure -> fix/benchmark-integrity-disclosure`
+- **Files changed:** None (push only)
+- **Tests and verification:**
+  - `git log --oneline -5` → local HEAD `6b9e0ce` with 3 new commits
+  - `gh api repos/D8v1d777/nocap-ai/branches/fix/benchmark-integrity-disclosure` → remote SHA `6b9e0ce17941ae3d8c5a8e6ec920d8e03b9c313c` **MATCHES LOCAL**
+  - `gh pr view 2` → PR #2 state `OPEN`, head SHA `6b9e0ce17941ae3d8c5a8e6ec920d8e03b9c313c`, base `main`, head `fix/benchmark-integrity-disclosure`
+- **Git operations:**
+  - Pushed commits: `05f7d01` (DATA-INGEST-02 Task 4), `e7a56a9` (DATA-TRAIN-01 Phase 1-3), `6b9e0ce` (documentation update)
+  - Local HEAD: `6b9e0ce`
+  - Remote HEAD: `6b9e0ce17941ae3d8c5a8e6ec920d8e03b9c313c` ✅ **VERIFIED MATCH**
+  - Branch now in sync: `fix/benchmark-integrity-disclosure...origin/fix/benchmark-integrity-disclosure` (no ahead/behind)
+- **CI evidence:**
+  - CI triggered: Run #48019360715 (Build Android APK) for SHA `6b9e0ce17941ae3d8c5a8e6ec920d8e03b9c313c`
+  - Run #48019349514 (Build Android APK) also triggered for same SHA
+  - **Run #48019360715 COMPLETED: conclusion `success`** (5m36s)
+    - All steps passed: checkout, Python setup, **Test dataset pipeline (no downloads) ✓**, Java/Flutter setup, model generation, verification, `flutter pub get`, `flutter analyze`, `flutter test`, debug APK build, artifact upload
+  - Previous successful run: #47993645933 for SHA `e511b64` (conclusion `success`)
+- **Blockers and unresolved risks:**
+  - Training dependencies still unavailable in Termux (environment limitation)
+  - Real corpus download still requires explicit user approval phrase: "Download corpus and begin training"
+- **Approval state:** NO APPROVAL for corpus download or training. Current state: WAITING FOR EXPLICIT USER APPROVAL.
+- **Next action:** Await explicit user approval for corpus download. Training execution requires standard Linux environment with pre-built wheels. No further Git operations needed.
+
 ### Append future execution entries below this line. Do not delete prior entries.
