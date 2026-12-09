@@ -93,8 +93,17 @@ def main():
     destination = ASSETS_DIR / MODEL_FILENAME
     shutil.copy2(quantized_model, destination)
 
+    # Also copy to the path expected by classifier_service.dart (model.onnx)
+    classifier_model = ASSETS_DIR / "model.onnx"
+    shutil.copy2(quantized_model, classifier_model)
+
     # Keep tokenizer files alongside the model for a future real text pipeline.
     AutoTokenizer.from_pretrained(MODEL_ID).save_pretrained(ASSETS_DIR)
+
+    # Also copy tokenizer to assets/tokenizer/ where classifier_service expects them
+    TOKENIZER_DIR = Path("assets/tokenizer")
+    TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
+    AutoTokenizer.from_pretrained(MODEL_ID).save_pretrained(TOKENIZER_DIR)
 
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     metadata = {

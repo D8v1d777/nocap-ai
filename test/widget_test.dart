@@ -16,7 +16,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nocap AI'), findsOneWidget);
-      expect(find.text('Offline Scam Detector'), findsOneWidget);
+      expect(find.text('Ready — Offline Mode'), findsOneWidget);
       expect(find.text('Paste or type a message'), findsOneWidget);
     });
   });
