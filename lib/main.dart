@@ -56,9 +56,9 @@ class _HomePageState extends State<HomePage> {
     setState(() => _isInitializing = true);
 
     final success = await _classifier.initialize(
-      modelAsset: 'assets/models/model.onnx',
-      vocabAsset: 'assets/tokenizer/vocab.json',
-      mergesAsset: 'assets/tokenizer/merges.txt',
+      modelAsset: 'assets/models/scam-classifier.onnx',
+      metadataAsset: 'assets/models/scam-classifier-metadata.json',
+      vocabAsset: 'assets/tokenizer/vocab.txt',
       maxLength: 512,
     );
 
