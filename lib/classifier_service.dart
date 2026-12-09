@@ -2,6 +2,7 @@ library classifier_service;
 
 import 'dart:async';
 import 'dart:math' show exp;
+import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
 import 'tokenizer.dart';
@@ -140,16 +141,18 @@ class ClassifierService {
       if (outputs != null && outputs.isNotEmpty) {
         final output = outputs.first;
         final outputValue = output.value;
-        if (outputValue is OrtValueTensor) {
-          // Get data using the data property
-          final data = outputValue.data;
-          if (data is Float32List) {
-            logits = data.cast<double>().toList();
-          } else if (data is List) {
-            logits = data.cast<double>().toList();
+        if (outputValue != null) {
+          if (outputValue is OrtValueTensor) {
+            // Get data using getValue() method
+            final data = outputValue.getValue();
+            if (data is Float32List) {
+              logits = data.cast<double>().toList();
+            } else if (data is List) {
+              logits = data.cast<double>().toList();
+            }
+          } else if (outputValue is List) {
+            logits = outputValue.cast<double>().toList();
           }
-        } else if (outputValue is List) {
-          logits = outputValue.cast<double>().toList();
         }
       }
 
