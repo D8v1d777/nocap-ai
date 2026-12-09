@@ -1,7 +1,7 @@
 library privacy;
 
 import 'dart:convert';
-import 'dart:developer';
+import 'dart:developer' show log;
 
 import 'classifier_service.dart';
 
@@ -82,33 +82,33 @@ class SecureLogger {
   static void log(String message, {String? tag}) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final prefix = tag != null ? '[$tag] ' : '';
-    developer.log('$prefix$message');
+    log('$prefix$message');
   }
 
   static void logInput(String source, String text) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final sanitized = PrivacyEnforcer.sanitizeForLog(text);
-    developer.log('[INPUT:$source] $sanitized');
+    log('[INPUT:$source] $sanitized');
   }
 
   static void logClassification(ClassificationResult result) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final sanitized = PrivacyEnforcer.sanitizeResult(result);
-    developer.log('[CLASSIFY] ${jsonEncode(sanitized)}');
+    log('[CLASSIFY] ${jsonEncode(sanitized)}');
   }
 
   static void logError(dynamic error, StackTrace? stack, {String? context}) {
     final sanitized = PrivacyEnforcer.sanitizeError(error, stack);
     final ctx = context != null ? ' [$context]' : '';
-    developer.log('[ERROR$ctx] $sanitized');
+    log('[ERROR$ctx] $sanitized');
     if (stack != null && PrivacyEnforcer.isDebugMode) {
-      developer.log(stack.toString());
+      log(stack.toString());
     }
   }
 
   static void logPerformance(String operation, int milliseconds) {
     if (!PrivacyEnforcer.isDebugMode) return;
-    developer.log('[PERF:$operation] ${milliseconds}ms');
+    log('[PERF:$operation] ${milliseconds}ms');
   }
 }
 

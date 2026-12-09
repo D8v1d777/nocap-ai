@@ -137,13 +137,14 @@ class ClassifierService {
 
       // Extract logits
       List<double> logits = [];
-      if (outputs.isNotEmpty) {
+      if (outputs != null && outputs.isNotEmpty) {
         final output = outputs.first;
         final outputValue = output.value;
         if (outputValue is OrtValueTensor) {
-          // Get data as Float32List
-          final floatData = outputValue.dataAsFloatList;
-          if (floatData != null) {
+          // Get data as Float32List using the buffer
+          final buffer = outputValue.buffer;
+          if (buffer != null) {
+            final floatData = buffer.asFloat32List();
             logits = floatData.cast<double>().toList();
           }
         } else if (outputValue is List) {
@@ -152,8 +153,10 @@ class ClassifierService {
       }
 
       // Release output tensors
-      for (final output in outputs) {
-        output.release();
+      if (outputs != null) {
+        for (final output in outputs) {
+          output.release();
+        }
       }
       inputIdsTensor.release();
       attentionMaskTensor.release();

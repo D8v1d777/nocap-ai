@@ -116,7 +116,7 @@ class IsotonicCalibration {
 class CalibrationManager {
   final TemperatureScaling _tempScaling;
   // Reserved for future per-class isotonic calibration
-  final Map<String, IsotonicCalibration> _isotonicCalibrators = {};
+  final Map<String, IsotonicCalibration> _isotonicCalibrators;
 
   CalibrationManager._(this._tempScaling, this._isotonicCalibrators);
 
