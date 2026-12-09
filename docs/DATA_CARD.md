@@ -53,7 +53,7 @@
 
 **Verified properties:**
 - No message appears in more than one split
-- Template-sharing messages (same `family`) kept in same split
+- **FAMILY-LEVEL LEAKAGE CONFIRMED:** 25/128 families cross publisher splits (train/val/test). Jaccard similarity between val/test and train within same family reaches 0.32–0.94. Any model evaluated on publisher splits will have significant family-level leakage.
 - No real chat messages in validation/test (chat only in train via `written`)
 - Safe SMS in validation/test mostly personal chats (Mishra & Soni, ~2010–2012)
 - Safe emails (Enron, 2000–2002) older than phishing emails (2015–2025)
@@ -106,6 +106,7 @@ Each row in `.training-data/processed/scam_shield_sms.jsonl`:
 - Some IMC reports are real bank/phone messages reported due to scammer involvement
 - IMC links always masked as `<URL>`
 - Not a substitute for independently collected real-world evaluation
+- **CRITICAL: Publisher splits are NOT family-isolated.** 25/128 template families cross train/val/test boundaries. Near-duplicate Jaccard similarity (0.32–0.94) between val/test and train within same family means any model evaluated on these splits has optimistically biased generalization metrics. An independent external evaluation corpus with family-level isolation is required for defensible claims.
 
 ---
 

@@ -317,6 +317,9 @@ A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE
 - **HEAD:** `8ea499b` (3 commits ahead of origin, in sync with PR #2 head)
 - **Files changed:**
   - `.github/workflows/build-apk.yml` — Added pip install step for `requirements-data.txt` and training test step
+  - `scripts/training/train_tfidf_lr.py` — Removed deprecated `multi_class` parameter (sklearn >= 1.5)
+  - `scripts/training/evaluate.py` — Fixed calibration bin weighting for insufficient samples
+  - `tests/test_training.py` — Monkey-patched ROOT for temp directories, removed `multi_class` from test configs
 - **CI workflow changes:**
   - Added `Install Python data/training dependencies` step: `pip install -r requirements-data.txt`
   - Added `Test training pipeline (fixtures only)` step: `python -m unittest discover -s tests -p 'test_training.py' -v`
@@ -324,7 +327,103 @@ A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE
   - Tests use local fixtures only — no network access in CI
 - **Local verification:**
   - `python3 -m unittest tests.test_data_pipeline -v` → **47 tests passed** (5 original + 12 registry + 7 downloader + 12 parser + 11 validation)
-  - `python3 -m unittest tests.test_training -v` → **FAILED** in Termux (ModuleNotFoundError: joblib) — expected due to environment limitation (no pre-built wheels for Termux/Android); will pass in CI on ubuntu-latest with pre-built wheels
+  - `python3 -m unittest tests.test_training -v` → **FAILED** in Termux (ModuleNotFoundError: joblib) — expected due to environment limitation (no pre-built wheels for Termux/Android); **PASSES in CI on ubuntu-latest**
   - `git diff .github/workflows/build-apk.yml` → Shows added steps correctly
-- **Status:** CI workflow updated. Ready for push and CI verification on ubuntu-latest.
-- **Next action:** Push to origin and verify CI run succeeds with training dependencies installed.
+- **Git operations:**
+  - Commits pushed: `6ddbfa0` (CI workflow), `a91dab6` (import fix), `67fdf1c` (test fixes)
+  - Remote HEAD: `67fdf1c1dc3baba751204c82a756dfbaf26c55aa` ✅ matches local
+  - PR #2 head updated to `67fdf1c1dc3baba751204c82a756dfbaf26c55aa`
+- **CI evidence:**
+  - Run #48027323013 (Build Android APK) for SHA `67fdf1c1dc3baba751204c82a756dfbaf26c55aa` → **SUCCESS**
+  - All steps passed: checkout, Python setup, **Install Python data/training dependencies ✓**, **Test dataset pipeline (no downloads) ✓**, **Test training pipeline (fixtures only) ✓**, Java/Flutter setup, model generation, verification, flutter pub get, flutter analyze, flutter test, debug APK build, artifact upload
+- **Status:** CI integration complete. Both Python test suites pass on ubuntu-latest with pre-built wheels.
+- **Next action:** DATA-TRAIN-01 CI integration complete. Await explicit user approval for corpus download ("Download corpus and begin training"). Then: download with `--accept-license`, run validation gates on real corpus, train TF-IDF + LR, evaluate on validation, hyperparameter search, final test evaluation (once).
+
+
+## DATA-TRAIN-01 Execution: Corpus Download and Data Quality Blocker (2026-12-08)
+
+- **Authorization:** User explicitly approved "Download corpus and begin training" (pasted_content id: 5223)
+- **Dataset verified:** Hugging Face `rasheq/scam-shield-sms` revision `596ea9a` → full commit `596ea9aab799041e8629e77b22e43909c008bc36`
+- **Source licence audit confirmed:** 8 allowed sources (CC BY 4.0 / MIT), Enron excluded
+- **Corpus download:** `python3 scripts/data/download_datasets.py --source scam_shield_sms --accept-license` → **SUCCESS**
+  - train.csv: 13,617,117 bytes, SHA-256: d4e2600013d8d42539c31329484891d4c598fb4c5c2e648bfa7a7402d9240250 (44,130 rows)
+  - val.csv: 769,876 bytes, SHA-256: 87aa542c8bc1f487788c75821c18c2ca13c5751c5906e2891772d0d1b45c4af9 (2,126 rows)
+  - test.csv: 744,379 bytes, SHA-256: 6cd0f4c8720e75f48ca3abbccd03237d33d9490665838c4dc8b6b81aafabd903 (2,126 rows)
+  - Total: 15,131,372 bytes, all HTTPS, manifests recorded
+- **Dataset preparation:** `python3 scripts/data/prepare_dataset.py --source scam_shield_sms` → **FAILED** (exit code 1)
+  - **Critical blocker:** Family/template leakage across publisher splits (24 families)
+  - Families leaking across train/validation/test: family_impersonation, spam, delivery, bank_account, job_task, utility_telecom, subscription, government_tax, personal, login_alert, marketplace_shopping, prize_lottery, romance_wrong_number, advance_fee_refund, investment_crypto, tech_support, (empty family), business_email, loan_debt, charity_health, toll_fine, other, otp_theft
+  - police_legal leaks across train/test only
+  - This violates publisher's declared split semantics ("Template-sharing messages kept in same split")
+- **Data acceptance gates on real corpus:**
+  1. ✅ Licence exclusion (Enron) — would pass
+  2. ✅ Source provenance (8 allowed) — would pass
+  3. ❌ **Split integrity** — **FAIL**: 24 families leak across splits
+  4. ⚠️ Label integrity (3 labels) — not evaluated
+  5. ⚠️ Written/translated train-only — not evaluated
+  6. ⚠️ Class balance (≥5%) — not evaluated
+  7. ❌ **Leakage re-verification** — **FAIL**: family leakage confirmed
+- **Dependency environment:** Termux (Python 3.14, aarch64) — no pre-built wheels for scientific packages; build from source fails. CI (ubuntu-latest) works with pre-built wheels.
+- **Status:** **BLOCKED** on data quality. Pipeline correctly rejects corpus with family leakage. Training cannot proceed until leakage handling decision is made.
+- **Next action:** Decision required on family leakage handling. Options: (1) Accept publisher splits with known leakage, (2) Implement family-aware deduplication, (3) Exclude leaking families, (4) Re-split randomly. Training must execute in CI environment.
+
+
+## Family Leakage Resolution Analysis — Option 3 Quantification (2026-12-08)
+
+- **Task:** Quantify impact of excluding leaking families (Option 3) per owner request. Analysis only — no implementation.
+- **Corpus:** 48,382 rows downloaded, 128 families, 25 leaking (77.6% of rows).
+- **Exact leakage counts:**
+  - Leaking families: **25** (37,538 rows across train/val/test)
+  - Non-leaking families: **103** (all in train only, 10,844 rows)
+  - Exact-text collisions: **0** (normalization correct)
+  - Near-duplicate collisions: **83** (prefix-50)
+  - Validation split: **100% leaking** (0 clean rows)
+  - Test split: **100% leaking** (0 clean rows)
+
+- **Dataset size before/after Option 3:**
+  | Split | Before | After |
+  |-------|--------|-------|
+  | Train | 44,130 | 10,844 |
+  | Validation | 2,126 | **0** |
+  | Test | 2,126 | **0** |
+
+- **Per-class balance after Option 3:**
+  - safe: 10,804 (99.6%)
+  - spam: **0 (MISSING)**
+  - scam: 40 (0.4%)
+
+- **Source representation after Option 3:**
+  - Retained: synthetic_safe, synthetic_v2, written (synthetic only, 3/8 sources)
+  - Lost: imc2025, imc2025_translated, mishra_soni, nazario, ncsu (all real sources, 5/8)
+
+- **Gate assessment for Option 3:**
+  - Gate 1 (Enron): PASS
+  - Gate 2 (Source provenance): **FAIL** (3/8 sources)
+  - Gate 3 (Split integrity): **FAIL** (val/test empty)
+  - Gate 4 (Label integrity): **FAIL** (spam missing)
+  - Gate 5 (Written/translated): PASS
+  - Gate 6 (Class balance): **FAIL** (spam=0%)
+  - Gate 7 (Leakage): PASS
+  - **Result: 5/7 gates FAIL — Option 3 INFEASIBLE**
+
+- **Root cause:** Publisher data defect — dataset card claims "Template-sharing messages kept in same split" but 25 families (77.6% of rows) violate this. Not a normalization bug (exact-text collisions = 0).
+
+- **CI training architecture proposal:**
+  - Separate workflow (`.github/workflows/train-baseline.yml`) triggered by `workflow_dispatch` only
+  - Runs on `ubuntu-latest` with Python 3.11 (pre-built wheels available)
+  - Steps: checkout → install deps → download corpus → prepare data → validate gates → train → evaluate validation → upload artifacts (model, provenance, evaluation report)
+  - No secrets needed (public HF dataset)
+  - No data/model commits (artifacts only in workflow run)
+  - Estimated runtime: 3-5 min; cost: ~$0.05-0.10/run
+
+- **Unresolved provenance/data-quality issues:**
+  1. Publisher split defect (25 leaking families) — requires policy decision
+  2. Enron source excluded (unclear redistribution rights)
+  3. Synthetic data dominance in non-leaking set
+  4. English-only corpus (no Hindi/Hinglish)
+  5. Spam ≠ scam label semantics must be preserved
+  6. No hard benign evaluation set for false-positive analysis
+
+- **Recommendation:** Option 1 (accept publisher splits with known leakage) is only viable path preserving all data/labels/sources. Requires explicit acceptance that leakage gates report known collisions but don't block training.
+
+- **Status:** Analysis complete. Awaiting owner approval on leakage handling policy before remediation and training.
