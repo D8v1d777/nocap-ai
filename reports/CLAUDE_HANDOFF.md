@@ -578,3 +578,19 @@ Current workflow (`build-apk.yml`) runs on every push to `fix/benchmark-integrit
 - Options 3 and 4 are infeasible (validated above).
 
 **Blockers:** Awaiting owner approval on leakage handling policy before implementing any remediation and resuming training.
+
+### 2026-12-09 — First-build source audit (assistant-side)
+
+- **Task and date/time:** Read-only engineering quality audit, 2026-12-09.
+- **User authorization / scope:** User asked for continued work on Nocap-ai using available context without reducing product quality. This audit was limited to source inspection, CI-log inspection, issue creation and documentation. Existing explicit restriction against corpus downloads/training remains in force.
+- **Starting state:** Repository `D8v1d777/nocap-ai`; branch `fix/benchmark-integrity-disclosure`; remote head `0aedae3f5d1bae1fecaeabd6bb9a7d0555abdfa3`; PR #2 open, draft, base `main` at `f856986d71dbca97a84fcb7c187a29cba86866f5`. No local working-tree state was available through this GitHub-only audit.
+- **Plan and acceptance criteria:** Inspect app/model/tokenizer/privacy/calibration/evaluation wiring and CI evidence; identify blockers without running data/training stages; preserve PR/main boundaries; leave an actionable issue and durable report.
+- **Actions performed:** Read `CLAUDE.md`, project brief, current tracker, task brief, README, data card, architecture plan, Phase 3 RFC, app entry points, classifier service, tokenizer, calibration, privacy/logger, model-export script, training/evaluation scripts, dataset validator and build workflow. Inspected latest Actions job logs. Created Issue #3 with acceptance criteria.
+- **Files changed:** Documentation only: `reports/latest.md`, `docs/WORK_TRACKER.md`, and this handoff ledger. No Dart/Python application source changed.
+- **Tests and verification:** No new tests were run. Existing run [48269334003](https://github.com/D8v1d777/nocap-ai/actions/runs/48269334003) reports Python pipeline and Bengali evaluation steps successful, Flutter analysis successful, Flutter tests 33/33 passed. APK build failed because Maven Central returned HTTP 429 while Gradle resolved `com.squareup:javawriter:2.5.0` and `org.ow2.asm:asm:9.1`. APK build remains unverified.
+- **Data / license / provenance gates:** No corpus downloaded; no licence acknowledgement; no training, tuning, model selection or final-test evaluation.
+- **Git operations:** Documentation commits were made only to `fix/benchmark-integrity-disclosure`; no force-push, merge, release or `main` modification. PR #2 remains draft. Verify live branch SHA after this entry is committed.
+- **CI evidence:** Run #126, ID `48269334003`, tested SHA `0aedae3f5d1bae1fecaeabd6bb9a7d0555abdfa3`; conclusion failure at APK build due Maven Central HTTP 429. Earlier steps passed as recorded above.
+- **Blockers and unresolved risks:** The feature-extraction model is incorrectly wired to a three-class classifier; tokenizer algorithm and assets do not match the DistilBERT WordPiece checkpoint; privacy check is a hard-coded success; logger has recursive name resolution; isotonic calibration is identity-only; training/evaluation workflow argument and artifact names mismatch; share/screenshot implementation is incomplete; PR includes generated `__pycache__` files.
+- **Approval state:** Documentation/source audit and issue creation only. No corpus download, license acknowledgement, training, tuning, test-set evaluation, PR merge or release approved.
+- **Next action:** Implement a fail-closed model/tokenizer contract with reference parity tests before enabling any model-derived verdict. Follow Issue #3. Do not train until exact-stage approval is provided.
