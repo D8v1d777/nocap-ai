@@ -93,6 +93,42 @@
       "license": "MIT (dataset card declaration; verify)",
       "status": "manual_review_required",
       "reason": "Verify current dataset card, provenance, label schema, language coverage and split lineage before ingestion."
+    },
+    {
+      "id": "bengali_sms_smishing_eval",
+      "name": "Bengali SMS Smishing Dataset (Evaluation Corpus)",
+      "publisher": "Hugging Face dataset publisher (MdMaruf120)",
+      "url": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset",
+      "landing_page": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset",
+      "revision": "06d6332",
+      "full_commit_sha": "06d6332b4793b52d2d623e193db91dfd58b739a7",
+      "license": "MIT",
+      "license_evidence": "Dataset card declares MIT license. Verified via Hugging Face API.",
+      "status": "approved_for_download",
+      "reason": "Independent evaluation corpus with proper train/val/test splits, code-mixed Bengali/English languages, permissive MIT license. No family overlap with Scam Shield SMS v2.0 training corpus required.",
+      "allowed_licences": ["MIT"],
+      "format": "parquet",
+      "files": [
+        {"split": "train", "path": "data/train-00000-of-00001.parquet", "expected_rows": 4903},
+        {"split": "validation", "path": "data/validation-00000-of-00001.parquet", "expected_rows": 701},
+        {"split": "test", "path": "data/test-00000-of-00001.parquet", "expected_rows": 1401}
+      ],
+      "encoding": "utf-8",
+      "label_map": {
+        "normal": "safe",
+        "promo": "spam",
+        "smish": "scam"
+      },
+      "label_semantics": "Three distinct labels: safe (normal message), spam (promotional), scam (smishing/phishing). Preserves safe/spam/scam distinction.",
+      "family_field": "source",
+      "family_values": ["CodeMix", "Banglish", "Bengali", "English"],
+      "channel_values": ["sms"],
+      "origin_values": ["real"],
+      "max_download_bytes": 5000000,
+      "file_base_url": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset/resolve/06d6332b4793b52d2d623e193db91dfd58b739a7/",
+      "evaluation_corpus": true,
+      "isolation_required_from": ["scam_shield_sms"],
+      "attribution": "Md Maruf. Bengali SMS Smishing Dataset. Hugging Face. 2026. DOI/URL: https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset"
     }
   ]
 }
