@@ -27,8 +27,8 @@ class PrivacyEnforcer {
   static String sanitizeForLog(String text) {
     // Remove potential PII patterns
     String sanitized = text
-        // Phone numbers
-        .replaceAll(RegExp(r'\+?\d{1,3}[\s-]?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}'), '[PHONE]')
+        // Phone numbers (including Indian format +91 XXXXX XXXXX)
+        .replaceAll(RegExp(r'\+?\d{1,3}[\s-]?\(?\d{2,5}\)?[\s-]?\d{3,5}[\s-]?\d{3,5}'), '[PHONE]')
         // Email addresses
         .replaceAll(RegExp(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'), '[EMAIL]')
         // UPI IDs
@@ -37,7 +37,7 @@ class PrivacyEnforcer {
         .replaceAll(RegExp(r'https?://[^\s]+'), '[URL]')
         // Credit card numbers (basic)
         .replaceAll(RegExp(r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b'), '[CARD]')
-        // OTPs (4-6 digits)
+        // OTPs (4-6 digits) - run after phone to avoid matching phone digits
         .replaceAll(RegExp(r'\b\d{4,6}\b'), '[CODE]')
         // Names (capitalized words) - be conservative
         // .replaceAll(RegExp(r'\b[A-Z][a-z]+\s+[A-Z][a-z]+\b'), '[NAME]')
