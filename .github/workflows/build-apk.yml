@@ -89,6 +89,10 @@ jobs:
       if: github.event.inputs.train_baseline == 'true'
       run: python scripts/training/evaluate_tfidf_lr.py --source scam_shield_sms --split validation
 
+    - name: Evaluate on test split (run exactly once)
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/evaluate_tfidf_lr.py --source scam_shield_sms --split test
+
     - name: Upload model artifacts
       if: github.event.inputs.train_baseline == 'true'
       uses: actions/upload-artifact@v4
@@ -103,6 +107,14 @@ jobs:
       with:
         name: tfidf-lr-evaluation
         path: .training-data/models/tfidf_lr/evaluation_*.json
+        retention-days: 30
+
+    - name: Upload test evaluation report
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-test-evaluation
+        path: .training-data/models/tfidf_lr/evaluation_test.json
         retention-days: 30
 
     - name: Upload provenance
