@@ -56,7 +56,7 @@ Do not rely on chat history as the project record. Git history, the tracker, the
 
 ## Current task pointer
 
-Continue the owner-approved P0 inference/tokenizer safety gate using `docs/CLAUDE_CODE_NEXT_TASK.md` as the current execution brief. Do not treat the benchmark feature extractor as a classifier. Do not begin training without separate explicit approval. After P0 parity and CI gates pass, proceed to Issue #4's opt-in, event-driven notification-monitoring design in observation-only mode.
+P0 inference/tokenizer safety is CI-verified on `db7e8eb` (100 upstream Hugging Face parity cases; 52 Flutter tests; debug APK build succeeded). Continue with Issue #4's opt-in, event-driven Android notification intake in observation-only mode, using `docs/CLAUDE_CODE_NEXT_TASK.md` as the execution brief. Preserve originals; never auto-delete, dismiss or mutate source messages. Do not begin model training or final-test evaluation without separate explicit approval.
 
 
 ## Prompting and agent-continuity references
