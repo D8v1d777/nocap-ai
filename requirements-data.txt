@@ -9,4 +9,5 @@ joblib>=1.3.0
 
 # Phase 0: Bengali SMS Smishing evaluation corpus (parquet format)
 pyarrow>=15.0.0
+pandas>=2.0.0
 # CI trigger
