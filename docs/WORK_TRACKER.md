@@ -1,7 +1,7 @@
 # Nocap AI — Durable Work Tracker
 
 **Last updated:** 2026-12-09  
-**Status:** Active — data ingestion and classifier engineering; product is not ready  
+**Status:** P0 inference/tokenizer safety gate active; background-protection design researched; product is NOT READY  
 **Canonical repository state:** GitHub branch and commit history  
 **Canonical continuity file:** This document
 
@@ -63,25 +63,64 @@ Run #36 completed all listed steps: five Python data-pipeline tests, Java/Flutte
 - This is an English dataset, not evidence of Hindi/Telugu performance or Indian real-world generalization.
 - Indian Scam SMS synthetic-audited candidate (1,580 rows) is not approved for ingestion yet; third-party generation-provider terms need review. Never use it for validation/test.
 
-## 4. Active work item
+## 4. Current work item — P0 inference/tokenizer safety gate
 
-**Task ID:** DATA-INGEST-02  
-**Name:** Scam Shield SMS v2.0 source-audited ingestion  
-**Plan:** `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`  
-**Claude Code brief:** `docs/CLAUDE_CODE_NEXT_TASK.md`  
-**Status:** Prepared for Claude Code execution; not implemented yet  
-**Goal:** Add a pinned, bounded, source-filtered CSV ingestion path while preserving source metadata and official splits.  
-**Out of scope:** model training, classifier integration, Flutter changes, ONNX changes and production release.
+**Task ID:** P0-INFERENCE-TOKENIZER  
+**Owner authorization:** Explicitly approved in chat on 2026-12-09.  
+**Issue:** [#3 — First-build quality gate](https://github.com/D8v1d777/nocap-ai/issues/3)  
+**Status:** Implementation committed; Flutter analysis passed on run #157, but its test step found a Flutter asset-binding setup failure in the Hugging Face parity test. The test harness was corrected; run #159 is in progress. Do not mark P0 complete until parity assertions run and pass.
 
-### Stage gates
+### Implemented changes
 
-1. Re-verify the current dataset card, pinned revision, file schema and all source-level licence/attribution terms.
-2. Keep the source blocked if any retained source value has unclear rights; do not elevate a top-level licence declaration into blanket permission.
-3. Add bounded pinned downloads and SHA-256 manifests using standard-library Python.
-4. Add fixture-tested parser/filtering with source, origin, channel, family and split preservation.
-5. Reject unknown sources/labels/origins/channels/splits; exclude Enron; keep written/synthetic rows in train only.
-6. Detect exact-text and family/template leakage across splits; never reshuffle supplied split assignments silently.
-7. Run tests without network access, update docs/report/tracker and verify CI on the final executable-code SHA.
+- `lib/tokenizer.dart`: replaced byte-level BPE implementation with cased multilingual BERT WordPiece, based on the checkpoint's `vocab.txt`; no fallback magic token IDs.
+- `lib/classifier_service.dart`: strict classifier metadata validation; explicit `safe, spam, scam` label order; exactly `input_ids` and `attention_mask` inputs; exactly one `logits` output with [1,3] shape; validates model and vocab SHA-256.
+- `pubspec.yaml`: added `crypto` for SHA-256 verification.
+- `lib/main.dart`: points to a separate future classifier artifact and metadata; benchmark artifact cannot be aliased to a classifier path; missing classifier produces an explicit “verified detection model unavailable” state.
+- `scripts/make_model.py`: exports the upstream cased WordPiece vocabulary and creates 100 upstream Hugging Face parity cases over English, Hindi, Telugu, Bengali and code-mixed content.
+- Removed placeholder `assets/tokenizer/vocab.json` and `merges.txt`.
+- Added `test/tokenizer_classifier_test.dart`: WordPiece behavior, generated parity cases, output/label/hash contract rejection.
+- Added `lib/protection_policy.dart` and `test/protection_policy_test.dart`: non-destructive risk decision model with explicit preserve-source invariants.
+
+### CI evidence
+
+- Run [#154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266), tested `0aedae3`, failed Flutter analysis because `fromVocabText` was called without the class qualifier. Corrected in commit `1dd30ab23140f7adaec75b15fa4d79ce9941a16d`.
+- Run [#157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969), tested `1dd30ab`: Dart analysis passed. Test step had 51 passing and one failure because the asset parity test did not initialize `TestWidgetsFlutterBinding`. This was a test harness setup issue, not a tokenizer mismatch. Fixed in `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
+- Run [#159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), triggered by the binding fix, is in progress. Do not infer its result.
+- The previous APK build run #126 failed because Maven Central returned HTTP 429 for Gradle artifacts; a successful APK build remains required.
+
+### Remaining P0 acceptance criteria
+
+1. Latest Flutter test run must execute the upstream Hugging Face parity test (not skip) and pass all fixtures.
+2. Verify benchmark artifact rejection and model/vocabulary digest mismatch behavior.
+3. Re-run Android debug APK build; distinguish dependency rate limits from source failures.
+4. Keep real classifier unavailable until an actual trained three-class model and matching artifacts are produced and validated.
+5. Record exact CI results and live head SHA before marking P0 complete.
+
+### Authorization boundary
+
+No Scam Shield training corpus download, training, hyperparameter tuning, model selection, or final-test evaluation was authorized by the P0 approval. The existing workflow's Bengali evaluation-corpus stage remains part of the pre-existing CI configuration. Do not add new corpus downloads or training stages without separate approval.
+
+## 5. Background protection work — Nocap Guard
+
+**Task ID:** GUARD-NOTIFICATION-SHADOW  
+**Issue:** [#4 — Event-driven notification protection](https://github.com/D8v1d777/nocap-ai/issues/4)  
+**Research memo:** [docs/NOCAP_GUARD_BACKGROUND_RESEARCH.md](NOCAP_GUARD_BACKGROUND_RESEARCH.md)  
+**Status:** Research and decision policy committed; native notification listener and persistent local review queue NOT implemented.
+
+### Research-backed design decision
+
+- Prefer optional user-enabled Android `NotificationListenerService` event callbacks over polling. WorkManager periodic work has a 15-minute minimum but can be deferred by system scheduling.
+- Notification-listener access only exposes text present in notifications; it is not full SMS/WhatsApp database access.
+- The default SMS role and SMS permissions are not part of the first background release.
+- Use a Nocap-owned shadow quarantine/review queue, preserving original SMS/chat and source notifications.
+- Never automatically delete, move, hide, dismiss source notifications, block senders, open links, call numbers or reply.
+- High-impact financial, OTP, insurance, government, utilities and healthcare messages may still generate a warning, but the original source remains untouched.
+- Missing/hidden/truncated content, absent classifier or unverified calibration must result in Not Assessed / Needs Review, never Safe.
+- No measured RAM/battery claim is currently available. Validate callback latency, missed-notification rate, PSS, CPU and battery on low-end devices before advertising efficiency.
+
+## 6. Deferred data ingestion and training work
+
+The earlier DATA-INGEST-02 work is documented below and should be resumed only as a separately authorized task. The Scam Shield source audit and ingestion implementation are not an authorization to train. The previous plan's licence, provenance and leakage gates remain mandatory.
 
 ## 5. Model work — later, after data gate
 
