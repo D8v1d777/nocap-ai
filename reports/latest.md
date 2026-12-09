@@ -484,12 +484,14 @@ The owner approved P0 inference and tokenizer corrections. The implementation is
 
 - [Run #154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266): failed at Flutter analysis because the new factory call was missing its `BPETokenizer.` qualifier. Corrected.
 - [Run #157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969): Flutter analysis passed. Test stage reported 51 passed / 1 failed. The failing parity test accessed Flutter assets without initializing `TestWidgetsFlutterBinding`; the failure occurred before tokenizer comparisons and is not evidence of a token mismatch. Test harness corrected in commit `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
-- [Run #159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630): after the Flutter binding correction, model export, metadata verification, Flutter analysis and Flutter tests all completed successfully. The Android `Build Debug APK` step is still in progress; the overall run conclusion and APK build are NOT VERIFIED.
-- Earlier run #126's APK build failure was caused by Maven Central HTTP 429 for Gradle artifacts. A successful APK build on the latest code remains required.
+- [Run #159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), tested executable-code SHA `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`, completed successfully. The export step generated 100 Hugging Face parity fixtures; Flutter analysis passed; **52 Flutter tests passed**, including the upstream token-ID and attention-mask parity test; Android debug APK build and artifact upload passed.
+- Debug APK artifact: `debug-apk`, artifact ID `16295020214`, ZIP size 247,884,828 bytes; expires 2026-12-16. The APK was also uploaded to a prerelease. During provenance inspection, its tag `nocap-ai-debug-159` was found to point at main's base commit `f856986d71dbca97a84fcb7c187a29cba86866f5`, not the feature commit used to build it. Do not distribute that release as a provenance-correct build.
+- Fixed the release workflow in `.github/workflows/build-apk.yml`: upgraded `softprops/action-gh-release` to v3 and set `target_commitish: ${{ github.sha }}` so future release tags identify the exact tested commit. CI [run #169 / 48323250899](https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899) is running to verify this fix; its tag target must be checked before sharing its release asset.
+- Historical note: run #126's APK build failed because Maven Central returned HTTP 429. The later #159 debug APK build succeeded.
 
 ### Product truth
 
-The current ONNX artifact remains a feature extractor. The separate classifier artifact has not been trained or exported. The app must not emit classifier-derived verdicts until a matching trained three-class model, tokenizer, provenance metadata, calibration and reference parity are available. P0 is not marked complete until the latest CI parity test passes.
+The current ONNX artifact remains a feature extractor. The separate classifier artifact has not been trained or exported. The app must not emit classifier-derived verdicts until a matching trained three-class model, tokenizer, provenance metadata, and validation-derived calibration are available. The P0 tokenizer/inference safety gate is CI-verified on `db7e8eb`; this does not mean scam detection quality exists or that the product is ready.
 
 ## Nocap Guard background-monitoring research and safety decision — 2026-12-09
 
