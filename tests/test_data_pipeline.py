@@ -320,14 +320,23 @@ class DatasetPipelineTests(unittest.TestCase):
         self.assertIn("Exact-text leakage detected", str(cm.exception))
 
     def test_scam_shield_parser_detects_family_leakage(self):
-        """Same family appearing in multiple splits must be rejected."""
+        """Same family appearing in multiple splits is warned (known publisher defect)."""
         # Add row with family from train.csv to val.csv
         raw_dir = preparer.RAW / "scam_shield_sms"
         with (raw_dir / "val.csv").open("a", encoding="utf-8") as f:
             f.write('\n"Different text same family",scam,fam1,sms,real,imc2025\n')
-        with self.assertRaises(ValueError) as cm:
-            preparer.load_scam_shield_csv(self.source)
-        self.assertIn("Family/template leakage detected", str(cm.exception))
+        # Should NOT raise - family leakage is now a warning for scam_shield_sms
+        rows = preparer.load_scam_shield_csv(self.source)
+        # Verify the family appears in multiple splits
+        fam_splits = {}
+        for r in rows:
+            fam = r.get("family")
+            split = r.get("split")
+            if fam and split:
+                fam_splits.setdefault(fam, set()).add(split)
+        fam1_splits = fam_splits.get("fam1", set())
+        self.assertIn("train", fam1_splits)
+        self.assertIn("validation", fam1_splits)
 
     def test_scam_shield_parser_emits_group_id(self):
         """Each row must have deterministic group_id based on normalized text."""
@@ -469,7 +478,7 @@ class DatasetPipelineTests(unittest.TestCase):
             self.tearDown_validation()
 
     def test_validation_gate_3_split_integrity_family_leakage(self):
-        """Gate 3: Detects family leakage across splits."""
+        """Gate 3: For scam_shield_sms, family leakage is a known publisher defect (warning, not failure)."""
         self.setUp_validation()
         try:
             rows = [
@@ -479,8 +488,10 @@ class DatasetPipelineTests(unittest.TestCase):
             summary = {"rows": 2, "labels": {"safe": 2}, "splits": {"train": 1, "validation": 1}}
             gate = self._make_gate(rows, summary)
             passed, msg = gate.gate_3_split_integrity()
-            self.assertFalse(passed, "Should fail with family leakage")
-            self.assertIn("family", msg.lower())
+            # For scam_shield_sms, family leakage is a warning, not failure
+            self.assertTrue(passed, "Should pass with warning for scam_shield_sms family leakage")
+            self.assertIn("KNOWN PUBLISHER DEFECT", msg)
+            self.assertIn("fam_leak", msg)
         finally:
             self.tearDown_validation()
 
