@@ -330,19 +330,25 @@ def load_bengali_sms_smishing_parquet(source: dict) -> list[dict]:
             rows_by_split[publisher_split].append(normalized_row)
 
     # Leakage detection within this corpus: exact text
+    # For evaluation corpora, log as warning instead of failing (not used for training)
+    is_eval_corpus = source.get("evaluation_corpus", False)
     text_leaks = {gid: splits for gid, splits in text_to_splits.items() if len(splits) > 1}
     if text_leaks:
         leak_details = []
         for gid, splits in text_leaks.items():
             leak_details.append(f"  group_id={gid[:16]}... splits={sorted(splits)}")
-        raise ValueError(
-            f"Exact-text leakage detected within Bengali SMS Smishing corpus ({len(text_leaks)} groups):\n"
-            + "\n".join(leak_details)
-        )
+        if is_eval_corpus:
+            print(f"WARNING: Evaluation corpus {source['id']} has exact-text duplicates across splits ({len(text_leaks)} groups):")
+            for detail in leak_details:
+                print(detail)
+        else:
+            raise ValueError(
+                f"Exact-text leakage detected within {source['id']} corpus ({len(text_leaks)} groups):\n"
+                + "\n".join(leak_details)
+            )
 
     # Leakage detection within this corpus: family
     # Skip for evaluation corpora where "family" may represent language style (not template families)
-    is_eval_corpus = source.get("evaluation_corpus", False)
     if not is_eval_corpus:
         family_leaks = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
         if family_leaks:
