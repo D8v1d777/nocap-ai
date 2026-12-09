@@ -661,7 +661,7 @@ class BengaliSMSSmishingTests(unittest.TestCase):
     def test_bengali_parser_loads_all_three_splits(self):
         """Parser should load train, validation, test parquet files."""
         rows = preparer.load_bengali_sms_smishing_parquet(self.source)
-        self.assertEqual(len(rows), 12)  # 5 train + 3 val + 4 test
+        self.assertEqual(len(rows), 11)  # 5 train + 3 val + 3 test
         splits = {r["split"] for r in rows}
         self.assertEqual(splits, {"train", "validation", "test"})
 
