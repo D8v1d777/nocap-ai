@@ -1,6 +1,6 @@
 # Nocap AI — Durable Work Tracker
 
-**Last updated:** 2026-12-08  
+**Last updated:** 2026-12-09  
 **Status:** Active — data ingestion and classifier engineering; product is not ready  
 **Canonical repository state:** GitHub branch and commit history  
 **Canonical continuity file:** This document
@@ -767,3 +767,18 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
   - Share sheet intent handling — requires AndroidManifest.xml + MainActivity changes
   - Physical device testing, accessibility audit, signed release
 - **Next action:** Run Phase 2 transformer training workflow (GPU) to produce ONNX model + tokenizer assets, then integrate with Flutter app
+
+
+## 2026-12-09 — First-build source audit (assistant-side)
+
+- **Task:** Read-only quality audit of the first Flutter/ONNX application build.
+- **Starting ref:** `fix/benchmark-integrity-disclosure` at `0aedae3f5d1bae1fecaeabd6bb9a7d0555abdfa3`.
+- **Actions:** Inspected app entry points, classifier service, tokenizer, calibration, privacy/logging, model export, training/evaluation CLI, workflow, README, data card, tests, and latest GitHub Actions logs.
+- **Verified CI:** Run [48269334003](https://github.com/D8v1d777/nocap-ai/actions/runs/48269334003) completed Python pipeline, Bengali evaluation gates, Flutter analysis and Flutter tests (33 passed). APK build failed at Gradle dependency resolution because Maven Central returned HTTP 429 for `javawriter:2.5.0` and `asm:9.1`; this does not establish an application source compilation failure. APK build remains unverified.
+- **Critical findings:** Generic feature-extraction ONNX model is passed to a classifier that assumes three logits; tokenizer implementation is byte-level BPE although selected DistilBERT checkpoint uses WordPiece; committed tokenizer vocabulary is a five-entry placeholder. The current inference path is not a valid scam classifier.
+- **Other findings:** Network verification returns hard-coded true; logger method has recursive name resolution; isotonic calibration is identity-only; workflow uses `--split` while evaluation CLI defines `--splits` and report output naming is not split-specific; screenshot is a placeholder and share handling lacks a confirmed native implementation; generated Python bytecode appears in PR changed files.
+- **Durable follow-up:** Opened [Issue #3](https://github.com/D8v1d777/nocap-ai/issues/3) with acceptance criteria.
+- **Files changed in this audit:** Documentation only; see `reports/latest.md` and `reports/CLAUDE_HANDOFF.md`. No Dart/Python application code was modified.
+- **Data/training boundary:** No corpus was downloaded; no licence acknowledgement, training, tuning, model selection or final-test evaluation was performed.
+- **Git safety:** PR #2 remains draft and unmerged; `main` was not modified.
+- **Next action:** Fix and test the model/tokenizer inference contract so the feature-extraction benchmark cannot produce user-facing scam verdicts. Then address privacy/logging and training-evaluation workflow defects.
