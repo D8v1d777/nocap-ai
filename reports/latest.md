@@ -484,7 +484,7 @@ The owner approved P0 inference and tokenizer corrections. The implementation is
 
 - [Run #154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266): failed at Flutter analysis because the new factory call was missing its `BPETokenizer.` qualifier. Corrected.
 - [Run #157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969): Flutter analysis passed. Test stage reported 51 passed / 1 failed. The failing parity test accessed Flutter assets without initializing `TestWidgetsFlutterBinding`; the failure occurred before tokenizer comparisons and is not evidence of a token mismatch. Test harness corrected in commit `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
-- [Run #159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630): new verification after the binding correction; currently running at Flutter project initialization when this report was written. Result NOT YET VERIFIED.
+- [Run #159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630): after the Flutter binding correction, model export, metadata verification, Flutter analysis and Flutter tests all completed successfully. The Android `Build Debug APK` step is still in progress; the overall run conclusion and APK build are NOT VERIFIED.
 - Earlier run #126's APK build failure was caused by Maven Central HTTP 429 for Gradle artifacts. A successful APK build on the latest code remains required.
 
 ### Product truth
