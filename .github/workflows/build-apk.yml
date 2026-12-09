@@ -239,9 +239,10 @@ jobs:
 
     - name: Publish direct APK download
       if: github.event_name == 'push' && github.ref == 'refs/heads/fix/benchmark-integrity-disclosure'
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: nocap-ai-debug-${{ github.run_number }}
+        target_commitish: ${{ github.sha }}
         name: Nocap AI debug build #${{ github.run_number }}
         body: |
           Automated debug APK from the fix/benchmark-integrity-disclosure branch.
