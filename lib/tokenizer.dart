@@ -249,6 +249,8 @@ class BPETokenizer {
       cp == 0x20 ||
       cp == 0x09 ||
       cp == 0x0A ||
+      cp == 0x0B ||
+      cp == 0x0C ||
       cp == 0x0D ||
       cp == 0x00A0 ||
       cp == 0x1680 ||
@@ -259,7 +261,15 @@ class BPETokenizer {
 
   bool _isControl(int cp) {
     if (_isWhitespace(cp)) return false;
-    return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F);
+    return cp < 0x20 ||
+        (cp >= 0x7F && cp <= 0x9F) ||
+        cp == 0x00AD ||
+        cp == 0x200B ||
+        (cp >= 0x200E && cp <= 0x200F) ||
+        (cp >= 0x202A && cp <= 0x202E) ||
+        cp == 0x2060 ||
+        (cp >= 0x2066 && cp <= 0x206F) ||
+        cp == 0xFEFF;
   }
 
   bool _isChineseCharacter(int cp) =>
