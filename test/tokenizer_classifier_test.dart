@@ -7,6 +7,7 @@ import 'package:nocap_ai/classifier_service.dart';
 import 'package:nocap_ai/tokenizer.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('WordPiece tokenizer', () {
     final vocab = <String, int>{
       '[PAD]': 0,
