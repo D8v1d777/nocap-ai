@@ -58,7 +58,7 @@ class BPETokenizer {
     bool doLowerCase = false,
   }) async {
     final text = await rootBundle.loadString(vocabAsset);
-    return fromVocabText(
+    return BPETokenizer.fromVocabText(
       text,
       maxLength: maxLength,
       doLowerCase: doLowerCase,
