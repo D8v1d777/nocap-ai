@@ -1,66 +1,103 @@
 # Claude Code — Next Continuation Brief
 
-**Current task:** P0 model/tokenizer inference safety gate  
-**Approved by owner:** 2026-12-09  
+**Current task:** Nocap Guard G1 — opt-in Android notification intake (observation-only)  
+**Owner direction:** Approved design direction on 2026-12-09; preserve all source messages and source notifications.  
 **Repository:** https://github.com/D8v1d777/nocap-ai  
 **Required branch:** `fix/benchmark-integrity-disclosure`  
-**Draft PR:** https://github.com/D8v1d777/nocap-ai/pull/2
+**Draft PR:** https://github.com/D8v1d777/nocap-ai/pull/2  
+**Tracking issue:** https://github.com/D8v1d777/nocap-ai/issues/4
 
-## Product and safety context
+## Read first
 
-Nocap AI is intended to become an offline scam-message assessment app for Indian users. The existing ONNX artifact is only a multilingual DistilBERT feature extractor. It has no scam-classification head and must not produce Scam / Suspicious / Safe verdicts. The current classifier path is therefore designed to fail closed until a genuine trained classifier is exported with matching metadata and tokenizer.
+Read `CLAUDE.md`, `docs/PROJECT_BRIEF_FOR_CLAUDE.md`, `docs/WORK_TRACKER.md`, and `reports/CLAUDE_HANDOFF.md`. Re-fetch the PR head, latest Actions, tag ref and worktree state. The last verified P0 source SHA is `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`; later branch commits may be documentation/workflow changes. Do not assume local state.
 
-Read `CLAUDE.md`, `docs/PROJECT_BRIEF_FOR_CLAUDE.md`, `docs/WORK_TRACKER.md`, and `reports/CLAUDE_HANDOFF.md` before every continuation. Verify live branch/PR state and the latest Actions run; do not infer state from chat.
+## Completed P0 baseline
 
-## P0 task
+P0 tokenizer/inference safety passed Actions run #159: https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630
 
-Complete and verify the owner-approved correction of the inference/model/tokenizer contract.
+- 100 Hugging Face-generated token-ID/attention-mask parity cases.
+- 52 Flutter tests passed.
+- Flutter analysis passed.
+- Android debug APK built and artifact upload succeeded.
+- App fails closed because no trained classifier exists; benchmark feature extractor is not a scam classifier.
 
-### Implemented on the current branch (verify live Git state)
+A release provenance defect was found: tag `nocap-ai-debug-159` points to main's base commit, not the feature SHA used for the build. The workflow was corrected to use `softprops/action-gh-release@v3` and `target_commitish: ${{ github.sha }}`. Actions run #169 is testing that workflow fix: https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899. Verify its result and the resulting tag ref before sharing any release asset.
 
-- `lib/tokenizer.dart` now implements cased BERT WordPiece using line-ordered `vocab.txt`, not byte-level BPE.
-- `ClassifierService` requires explicit text-classification metadata, ordered labels `safe, spam, scam`, exact input/output names, output shape [1,3], cased WordPiece declaration, and model/vocabulary SHA-256 hashes.
-- The generic feature-extraction model is no longer aliased to `model.onnx`; the app points to a distinct future classifier artifact and clearly reports that a verified detector model is unavailable.
-- `scripts/make_model.py` exports the actual upstream tokenizer vocabulary and produces Hugging Face token-ID/attention-mask reference fixtures for multilingual and code-mixed cases.
-- Tests cover WordPiece basics, classifier-contract rejection, and the non-destructive protection decision policy.
+## G1 goal
 
-### Acceptance criteria still required
+Add an opt-in Android `NotificationListenerService` that observes newly posted notifications from user-selected apps. This is not a full SMS/WhatsApp database scanner. It must inspect only notification content explicitly exposed by Android, and it must begin in observation-only mode.
 
-1. Run `flutter analyze --no-fatal-infos --no-fatal-warnings` and `flutter test` on the current head.
-2. The generated parity fixture comparison must run (not skip in CI) and match Hugging Face token IDs and attention masks for every fixture. Fix implementation differences based on test evidence; do not weaken or remove the parity assertions.
-3. Confirm the benchmark model is rejected as a classifier and model/vocab hash mismatches fail closed.
-4. Confirm app startup presents “verified detection model unavailable” rather than fabricated predictions when the real classifier artifact is absent.
-5. Run the Android debug build. If Maven/Gradle dependency fetching fails with 429, document the external failure separately from source compilation.
-6. Record exact CI run IDs/URLs, tested commit SHA, pass/fail counts and limitations in `docs/WORK_TRACKER.md`, `reports/latest.md` and this handoff ledger.
+Research and rationale:
+- `docs/NOCAP_GUARD_BACKGROUND_RESEARCH.md`
+- Issue #4: https://github.com/D8v1d777/nocap-ai/issues/4
 
-Do not claim that the new tokenizer is production-compatible until the upstream parity test passes.
+### Platform constraints
 
-## Background protection research and product decision
+- Do not poll the SMS database every 15 minutes. WorkManager periodic work has a 15-minute minimum but is not punctual; Doze and constraints can defer execution.
+- Use `NotificationListenerService` callbacks; user must explicitly enable notification access in Android settings.
+- A listener does not read private chat databases or recover hidden/truncated notification previews.
+- Do not require `ROLE_SMS`, SMS read/write permissions or become the default SMS app in G1.
+- Android app source is generated by the existing CI workflow using Flutter; inspect its exact generated package/manifest and Gradle layout before selecting a robust integration approach. Do not hand-copy an arbitrary Android scaffold.
 
-Owner also requested always-on message protection and asked for scientific research and false-positive safeguards. Research and design are documented in `docs/NOCAP_GUARD_BACKGROUND_RESEARCH.md`; tracking issue: https://github.com/D8v1d777/nocap-ai/issues/4.
+### Required implementation
 
-Decision:
-- Prefer optional, user-enabled Android `NotificationListenerService` event callbacks over polling every 15 minutes. WorkManager periodic work has a 15-minute minimum, but scheduling can be delayed by Doze and constraints.
-- Notification access only exposes content Android makes available in notifications; it does not provide full SMS/WhatsApp databases or hidden/truncated previews.
-- Do not become the default SMS app in the first background version; direct SMS Provider and privileged SMS delivery access require the default SMS role, with Google Play permission-policy restrictions.
-- Use a Nocap-owned “shadow quarantine” / local review queue. Never delete, move, block, hide or auto-dismiss an original source SMS/chat/notification.
-- Banking/payment, OTP/authentication, insurance, government, utilities, healthcare and essential-service alerts must remain in the source app. Suspicious content can still trigger a warning; these categories are not blanket safe allowlists.
-- If classifier/calibration is unavailable, notification content is missing, or confidence is insufficient, use Not Assessed / Needs Review. Never say Safe by default.
-- The current `lib/protection_policy.dart` is only a non-destructive decision model; it is not yet a persistent queue or native notification-listener implementation.
-- Next background task after P0 is G1 native notification intake in observation-only mode, then a local review queue, then shadow evaluation and device/battery/privacy gates.
+1. **Permission disclosure and status UI**
+   - Explain exactly which notification fields Nocap may inspect and that coverage is notification-only.
+   - Provide an explicit settings deep-link to Android notification access settings.
+   - Display access enabled/disabled/revoked status; never try to silently enable access.
+
+2. **Source-app selection**
+   - Let users select which known source apps to monitor and revoke selection.
+   - Do not request `QUERY_ALL_PACKAGES` solely for app discovery; Google Play restricts broad package visibility.
+   - Do not assume every OEM Messages package or WhatsApp variant is available. Treat unknown source packages as opt-in only after user selection.
+
+3. **Native event intake**
+   - Declare `NotificationListenerService` with the correct binding permission and exported setting for the selected target SDK.
+   - Handle posted, removed and ranking callbacks safely.
+   - Ignore Nocap's own notifications to avoid loops.
+   - Process only bounded fields such as package name, notification ID, category and explicitly visible title/text/bigText. Detect empty/redacted/hidden content.
+   - Deduplicate repeated callbacks and handle group summaries, ongoing notifications and update events.
+   - Return promptly; no permanent foreground polling service.
+
+4. **Observation-only decision handoff**
+   - The current `lib/protection_policy.dart` is a pure decision model, not a persistent queue. Keep it non-destructive.
+   - Missing/truncated content or missing classifier/calibration means Not Assessed / Needs Review, never Safe.
+   - Until classifier quality is validated, signal-only matches may create a Nocap-local review item but must not issue definitive scam/safe verdicts.
+   - Financial/payment, OTP/authentication, insurance, government, utilities, healthcare and essential-service alerts must remain unchanged in the source app.
+   - A warning may be displayed for those categories; they are not blanket safe allowlists.
+
+5. **No destructive operations**
+   - No SMS Provider delete/update, no source notification cancellation, no archive/move, no sender blocking, no link opening, no calls, no replies.
+   - No code path may call `cancelNotification` or mutate source-app data.
+   - User may dismiss a Nocap-owned warning only; that action must not modify the source app.
+
+6. **Privacy and resource discipline**
+   - Raw notification text must not be written to logs or sent to any network endpoint.
+   - Process text ephemerally. Persist minimal metadata/signal codes only after a documented retention design; do not store message text by default.
+   - Do not load the large ONNX feature extractor for background callbacks. A trained classifier is not available yet.
+   - Avoid unnecessary wakeups and release references promptly. Do not publish RAM/battery claims without device measurements.
+
+### Tests and acceptance gates
+
+- Pure Kotlin unit tests for notification extraction/normalization, redacted and truncated content, duplicate/group notifications, source app allowlists, critical-message categories and classifier-unavailable abstention.
+- Method-channel/UI tests for access settings deep-link, access status and user selection.
+- Manifest test asserting listener declaration and absence of SMS/INTERNET permissions unless separately justified and approved.
+- Regression check: no source notification cancellation or SMS Provider mutation code.
+- CI Flutter analyze/test and Android debug build pass.
+- Manual/device validation plan for notification delivery, Doze, app process death, reboot, user disabling access and OEM battery management.
+- Measure missed-notification rate, callback latency, PSS/RAM, CPU and battery impact on low-end Android devices before claiming “always-on” or low-resource support.
+- G1 remains observation-only; no high-risk alert classification or source action until the trained classifier and calibration pass independent validation.
 
 ## Approval boundaries
 
-- Owner explicitly approved P0 inference and tokenizer corrections and the research/design direction for background protection.
-- **Not approved:** full-corpus downloads and training, hyperparameter tuning, final test-set evaluation, replacing the benchmark model with an unvalidated classifier, enabling irreversible source-message actions, or production release.
-- No user message deletion, notification cancellation, sender blocking, call/link opening, or replies under any automatic path.
-- Never claim 15-minute scheduling is exact or that Nocap scans every message on a device.
+Approved: P0 inference/tokenizer changes; research-backed event-driven notification design; non-destructive shadow quarantine approach.
 
-## Git and release constraints
+Not approved: training corpus downloads or license acknowledgements beyond pre-existing CI configuration, training/tuning/model selection/final test evaluation, a default SMS-app role, SMS read/write permissions, automatic source deletion/dismissal/blocking, production release or merging PRs.
+
+## Git / release constraints
 
 - Work only on `fix/benchmark-integrity-disclosure`.
-- Never modify or push to `main`; never merge PR #1 or PR #2; keep PR #2 in draft.
-- Never force-push, reset hard, clean, delete unfamiliar files, or overwrite user work.
-- Do not commit model weights, downloaded corpora, private messages or secrets.
-- CI's existing Bengali evaluation-corpus download is part of the existing workflow; do not add new data downloads or training stages in this task.
-- Update the tracker and handoff after each meaningful verification cycle. Distinguish CI success from device validation and model quality.
+- Never modify/push `main`; never merge PR #1/#2; keep PR #2 draft.
+- Never force-push, hard-reset, clean, delete unfamiliar files or overwrite user work.
+- Never share a release asset until its tag ref SHA is verified to match the tested commit SHA.
+- Update tracker, latest report and handoff with exact commands, tests, commit SHAs, run URLs, release-tag SHA and unresolved risks.
