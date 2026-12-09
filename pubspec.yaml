@@ -1,5 +1,5 @@
-name: scam_detector
-description: Android feasibility spike - ONNX Runtime Mobile
+name: nocap_ai
+description: Nocap AI - Offline Scam Detector for Indian Users
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   onnxruntime: ^1.4.1
   intl: ^0.18.0
+  image_picker: ^1.0.0
+  permission_handler: ^11.0.0
 
 dev_dependencies:
   flutter_test:
@@ -22,3 +24,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/models/
+    - assets/tokenizer/

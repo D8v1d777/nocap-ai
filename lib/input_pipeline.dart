@@ -1,0 +1,174 @@
+library input_pipeline;
+
+import 'dart:io';
+import 'package:flutter/services.dart';
+
+/// Input source type
+enum InputSource {
+  paste,
+  share,
+  screenshot,
+}
+
+/// Result of input processing
+class ProcessedInput {
+  final String text;
+  final InputSource source;
+  final String? detectedLanguage;
+  final String? originalText; // For OCR: raw extracted text before normalization
+
+  ProcessedInput({
+    required this.text,
+    required this.source,
+    this.detectedLanguage,
+    this.originalText,
+  });
+
+  @override
+  String toString() =>
+      'ProcessedInput(source=$source, lang=$detectedLanguage, len=${text.length})';
+}
+
+/// Input pipeline - handles text from paste, share sheet, and OCR
+class InputPipeline {
+  static const MethodChannel _channel = MethodChannel('nocap_ai/input');
+
+  /// Process pasted text
+  static Future<ProcessedInput> processPaste(String text) async {
+    final normalized = _normalizeText(text);
+    final language = _detectLanguage(normalized);
+    return ProcessedInput(
+      text: normalized,
+      source: InputSource.paste,
+      detectedLanguage: language,
+    );
+  }
+
+  /// Process text from share intent
+  static Future<ProcessedInput> processShare(String text) async {
+    final normalized = _normalizeText(text);
+    final language = _detectLanguage(normalized);
+    return ProcessedInput(
+      text: normalized,
+      source: InputSource.share,
+      detectedLanguage: language,
+    );
+  }
+
+  /// Process screenshot via OCR
+  static Future<ProcessedInput> processScreenshot(String imagePath) async {
+    try {
+      // Call native OCR implementation
+      final result = await _channel.invokeMethod('extractText', {
+        'imagePath': imagePath,
+      });
+
+      if (result == null || result.toString().trim().isEmpty) {
+        throw Exception('OCR returned empty text');
+      }
+
+      final rawText = result.toString();
+      final normalized = _normalizeText(rawText);
+      final language = _detectLanguage(normalized);
+
+      return ProcessedInput(
+        text: normalized,
+        source: InputSource.screenshot,
+        detectedLanguage: language,
+        originalText: rawText,
+      );
+    } on PlatformException catch (e) {
+      throw Exception('OCR failed: ${e.message}');
+    }
+  }
+
+  /// Normalize text (trim, fix spacing, remove control chars)
+  static String _normalizeText(String text) {
+    return text
+        .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
+        .replaceAll(RegExp(r'\s+'), ' ') // Multiple whitespace
+        .trim();
+  }
+
+  /// Simple language detection based on script
+  static String _detectLanguage(String text) {
+    if (text.isEmpty) return 'en';
+
+    int devanagari = 0;
+    int telugu = 0;
+    int bengali = 0;
+    int latin = 0;
+
+    for (final codeUnit in text.codeUnits) {
+      if (codeUnit >= 0x0900 && codeUnit <= 0x097F) devanagari++;
+      else if (codeUnit >= 0x0C00 && codeUnit <= 0x0C7F) telugu++;
+      else if (codeUnit >= 0x0980 && codeUnit <= 0x09FF) bengali++;
+      else if (codeUnit >= 0x0020 && codeUnit <= 0x007E) latin++;
+    }
+
+    final total = devanagari + telugu + bengali + latin;
+    if (total == 0) return 'en';
+
+    if (devanagari > total * 0.3) return 'hi';
+    if (telugu > total * 0.3) return 'te';
+    if (bengali > total * 0.3) return 'bn';
+    return 'en';
+  }
+
+  /// Check if share intent is available (Android)
+  static Future<bool> hasShareIntent() async {
+    try {
+      final result = await _channel.invokeMethod('hasShareIntent');
+      return result == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Get shared text from intent (Android)
+  static Future<String?> getSharedText() async {
+    try {
+      final result = await _channel.invokeMethod('getSharedText');
+      return result as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// OCR Service - wraps ML Kit Text Recognition
+class OCRService {
+  static const MethodChannel _channel = MethodChannel('nocap_ai/ocr');
+
+  /// Extract text from image file
+  static Future<String> extractText(String imagePath) async {
+    try {
+      final result = await _channel.invokeMethod('extractText', {
+        'imagePath': imagePath,
+      });
+      return result as String? ?? '';
+    } on PlatformException catch (e) {
+      throw Exception('OCR failed: ${e.message}');
+    }
+  }
+
+  /// Check if OCR is available
+  static Future<bool> isAvailable() async {
+    try {
+      final result = await _channel.invokeMethod('isAvailable');
+      return result == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Get supported languages
+  static Future<List<String>> getSupportedLanguages() async {
+    try {
+      final result = await _channel.invokeMethod('getSupportedLanguages');
+      return (result as List).cast<String>();
+    } catch (_) {
+      return ['en', 'hi', 'te', 'bn'];
+    }
+  }
+}
