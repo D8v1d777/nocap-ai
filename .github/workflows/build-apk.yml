@@ -27,6 +27,12 @@ on:
       - 'requirements-data.txt'
       - 'tests/**'
   workflow_dispatch:
+    inputs:
+      train_baseline:
+        description: 'Run TF-IDF baseline training on Scam Shield SMS corpus'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -61,6 +67,51 @@ jobs:
 
     - name: Validate Bengali evaluation gates (E1-E4)
       run: python scripts/data/validate_dataset.py --source bengali_sms_smishing_eval --eval
+
+    # ========== TF-IDF Baseline Training (conditional on workflow_dispatch input) ==========
+    - name: Download Scam Shield SMS training corpus
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/download_datasets.py --source scam_shield_sms --accept-license
+
+    - name: Prepare Scam Shield SMS training dataset
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/prepare_dataset.py --source scam_shield_sms
+
+    - name: Validate data acceptance gates (7 gates)
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/validate_dataset.py --source scam_shield_sms
+
+    - name: Train TF-IDF + Logistic Regression baseline
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/train_tfidf_lr.py --source scam_shield_sms --max-features 10000 --ngram-max 2
+
+    - name: Evaluate on validation split
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/evaluate_tfidf_lr.py --source scam_shield_sms --split validation
+
+    - name: Upload model artifacts
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-model
+        path: .training-data/models/tfidf_lr/
+        retention-days: 30
+
+    - name: Upload evaluation report
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-evaluation
+        path: .training-data/models/tfidf_lr/evaluation_*.json
+        retention-days: 30
+
+    - name: Upload provenance
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-provenance
+        path: .training-data/models/tfidf_lr/*provenance*.json
+        retention-days: 30
 
     - name: Setup Java 17
       uses: actions/setup-java@v4
