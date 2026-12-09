@@ -427,3 +427,41 @@ A full project onboarding brief has been added at `docs/PROJECT_BRIEF_FOR_CLAUDE
 - **Recommendation:** Option 1 (accept publisher splits with known leakage) is only viable path preserving all data/labels/sources. Requires explicit acceptance that leakage gates report known collisions but don't block training.
 
 - **Status:** Analysis complete. Awaiting owner approval on leakage handling policy before remediation and training.
+
+
+## First-build source audit — 2026-12-09
+
+**Audited ref:** `fix/benchmark-integrity-disclosure` at `0aedae3f5d1bae1fecaeabd6bb9a7d0555abdfa3` (before this documentation update).  
+**Audit type:** Read-only source and CI review. No application code was changed, no corpus was downloaded, and no training/tuning/final-test evaluation was run.
+
+### Verified first-build work
+
+The branch contains a Flutter application UI, text input, share-intent method-channel scaffolding, screenshot placeholder, script-based EN/HI/TE/BN detection, multilingual explanation templates, a 12-pattern signal detector, ONNX Runtime integration, and calibration-related classes. The current CI test run reported 33 Flutter tests passing.
+
+These are implementation facts, not evidence of a valid trained scam classifier, fully working share/OCR paths, verified privacy behavior, or detection accuracy.
+
+### Blocking source findings
+
+1. **Classifier/model contract is invalid.** `scripts/make_model.py` exports `distilbert/distilbert-base-multilingual-cased` with task `feature-extraction`; generated metadata explicitly sets `classification_head: false`. `ClassifierService.classify()` nevertheless interprets the first model output as three logits for `safe`, `spam`, and `scam`. Feature-extraction outputs cannot be treated as class logits.
+2. **Tokenizer mismatch.** The checkpoint is DistilBERT multilingual cased (WordPiece), while `lib/tokenizer.dart` implements byte-level BPE. The committed `assets/tokenizer/vocab.json` contains only five entries and `merges.txt` contains one merge. The model-generation script saves the checkpoint tokenizer in a different format. Token IDs are therefore not established as compatible with the model.
+3. **Privacy verification is a placeholder.** `PrivacyEnforcer.verifyNoNetworkAccess()` returns `true` unconditionally; the forbidden-permission list is unused. This is not evidence that the merged APK has no network permission or makes no outbound requests.
+4. **Logger recursion.** `SecureLogger.log()` invokes an unqualified `log()` from inside a class that defines its own static `log` method, so the call resolves recursively instead of clearly targeting `dart:developer`. The logger needs an aliased import and regression tests. Debug error logging also emits a raw stack trace.
+5. **Isotonic calibration is not fitted.** `IsotonicCalibration.fromValidation()` ignores its inputs and constructs an identity mapping; `CalibrationManager.apply()` applies temperature scaling only.
+6. **Baseline evaluation workflow arguments/output paths disagree.** The workflow passes `--split`, while the CLI currently declares `--splits`. The CLI default output filename is not split-specific, while artifact upload paths expect separate validation/test reports.
+7. **Share/screenshot scope remains incomplete.** The visible screenshot action is a placeholder. The share path relies on method-channel calls that return a fallback when no native handler is available; the visible share button itself only displays instructions.
+8. **Review hygiene.** The PR file list includes generated Python `__pycache__/*.pyc` files, which should not be part of a source review.
+
+### CI evidence
+
+- Latest observed run: [GitHub Actions run 48269334003](https://github.com/D8v1d777/nocap-ai/actions/runs/48269334003), run number 126, tested head `0aedae3f5d1bae1fecaeabd6bb9a7d0555abdfa3`.
+- Python pipeline, Bengali evaluation preparation/gates, Flutter analysis and Flutter tests completed successfully; Flutter reported **33 tests passed**.
+- APK build failed because Maven Central returned HTTP 429 for Gradle dependencies `com.squareup:javawriter:2.5.0` and `org.ow2.asm:asm:9.1`. This is an external dependency-resolution failure; APK build remains unverified.
+- No physical-device installation, latency, memory, or offline-network capture was performed.
+
+### Durable follow-up
+
+Created [Issue #3 — First-build quality gate](https://github.com/D8v1d777/nocap-ai/issues/3) with P0 inference/tokenizer acceptance criteria and P1 privacy, evaluation workflow, and calibration criteria.
+
+### Authorization boundary
+
+No corpus download, license acknowledgement, training, tuning, model selection, or final-test evaluation was authorized or performed in this audit. PR #2 remains draft and unmerged; `main` remains untouched. The next implementation stage should address inference-contract and tokenizer correctness first, then privacy/logging and evaluation-pipeline defects, with tests and CI evidence before any claim of completion.
