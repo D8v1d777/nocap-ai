@@ -142,22 +142,11 @@ class ClassifierService {
         final output = outputs.first;
         if (output != null) {
           final outputValue = output.value;
-          // output.value returns the tensor data directly (List<double>, Float32List, etc.)
+          // output.value returns the tensor data directly (Float32List or List)
           if (outputValue is Float32List) {
             logits = outputValue.cast<double>().toList();
           } else if (outputValue is List) {
             logits = outputValue.cast<double>().toList();
-          } else if (outputValue is OrtValueTensor) {
-            // Fallback: OrtValueTensor may have data accessible via toList or similar
-            // Try to access as list
-            try {
-              final data = outputValue.toList();
-              if (data is List) {
-                logits = data.cast<double>().toList();
-              }
-            } catch (_) {
-              // Ignore and try other approaches
-            }
           }
         }
       }
