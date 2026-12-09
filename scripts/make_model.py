@@ -111,6 +111,63 @@ def main():
     if vocab_size < 100000:
         raise RuntimeError(f"Unexpectedly small multilingual WordPiece vocabulary: {vocab_size}")
 
+    # Generate parity fixtures from the exact upstream tokenizer implementation.
+    # The Flutter tests compare every token ID and attention-mask value against
+    # these fixtures before any classifier is allowed to use this tokenizer.
+    seed_texts = [
+        "Your OTP is 123456. Do not share it with anyone.",
+        "नमस्ते! कृपया अपना बैंक OTP किसी के साथ साझा न करें।",
+        "आपका KYC समाप्त हो जाएगा। अभी अपने बैंक से जाँच करें।",
+        "మీ బ్యాంక్ ఖాతా నిలిపివేయబడుతుంది. వెంటనే KYC నవీకరించండి.",
+        "మీ OTP 123456. దయచేసి ఎవరికీ చెప్పవద్దు.",
+        "আপনার অ্যাকাউন্ট বন্ধ হয়ে যাবে। এখনই আপনার ব্যাংকে যাচাই করুন।",
+        "আপনার OTP 123456। কারও সঙ্গে শেয়ার করবেন না।",
+        "Hello मित्र, your UPI account needs verification.",
+        "नमस्ते, your parcel is delayed. कृपया लिंक पर क्लिक न करें।",
+        "UPI ID user@bank पर ₹500 भेजें।",
+        "Click https://example.in/verify?id=123 now!",
+        "RBI never asks for your PIN, password or OTP.",
+        "LIC premium receipt: policy renewal completed successfully.",
+        "Your insurance claim reference number is ABC123.",
+        "Electricity bill payment received. Thank you.",
+        "Payment of Rs. 2,450.00 was received on 09/12/2026.",
+        "Hello, are we still meeting at 6:30 pm?",
+        "বাংলা এবং English মিশিয়ে লেখা একটি বার্তা।",
+        "తెలుగు మరియు English కలిపిన సందేశం.",
+        "你好，您的账户需要验证。",
+    ]
+    suffixes = ["", "!", " 2026", " कृपया पुष्टि करें।", " # सुरक्षित"]
+    parity_texts = [
+        f"{text}{suffix}"
+        for text in seed_texts
+        for suffix in suffixes
+    ]
+    parity_cases = []
+    for sample in parity_texts:
+        encoded = tokenizer(
+            sample,
+            add_special_tokens=True,
+            truncation=True,
+            padding="max_length",
+            max_length=512,
+        )
+        parity_cases.append({
+            "text": sample,
+            "input_ids": encoded["input_ids"],
+            "attention_mask": encoded["attention_mask"],
+        })
+    parity_path = TOKENIZER_DIR / "tokenizer_parity_fixtures.json"
+    parity_path.write_text(
+        json.dumps({
+            "tokenizer_id": MODEL_ID,
+            "vocab_size": tokenizer.vocab_size,
+            "max_length": 512,
+            "cases": parity_cases,
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"Generated {len(parity_cases)} Hugging Face tokenizer parity cases.")
+
     tokenizer_digest = hashlib.sha256(vocab_path.read_bytes()).hexdigest()
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     metadata = {
