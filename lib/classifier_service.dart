@@ -141,11 +141,12 @@ class ClassifierService {
         final output = outputs.first;
         final outputValue = output.value;
         if (outputValue is OrtValueTensor) {
-          // Get data as Float32List using the buffer
-          final buffer = outputValue.buffer;
-          if (buffer != null) {
-            final floatData = buffer.asFloat32List();
-            logits = floatData.cast<double>().toList();
+          // Get data using the data property
+          final data = outputValue.data;
+          if (data is Float32List) {
+            logits = data.cast<double>().toList();
+          } else if (data is List) {
+            logits = data.cast<double>().toList();
           }
         } else if (outputValue is List) {
           logits = outputValue.cast<double>().toList();
