@@ -611,3 +611,17 @@ Current workflow (`build-apk.yml`) runs on every push to `fix/benchmark-integrit
 - **Blockers and unresolved risks:** Upstream WordPiece parity has not yet been evidenced because the first parity attempt failed at Flutter test asset binding before comparisons; next CI run must verify it. The ONNX model remains only a feature extractor; no trained classifier exists, no model probability or threshold is trustworthy, and no APK build on the corrected current code is yet verified. Native NotificationListenerService and a persistent local shadow queue are not implemented. Physical-device RAM/battery, notification coverage, callback reliability, false-positive rates and privacy capture are not measured.
 - **Approval state:** P0 tokenizer/inference safety and background design exploration approved. No model training, tuning, final test-set evaluation, new corpus downloads, default SMS role, automatic source-message deletion/dismissal, PR merge, or production release approved.
 - **Next action:** Resolve run #159 and continue test-driven fixes until Hugging Face token IDs/masks match; only after P0 passes, begin Issue #4's native notification intake in observation-only mode.
+
+
+### 2026-12-09 — Debug release provenance audit and correction
+
+- **Task:** Audit the APK release tag after P0 CI success; correct future tag creation.
+- **Authorization / scope:** In-scope CI/release-integrity correction; no production release, merge or main modification.
+- **Starting state:** PR #2 open/draft. P0 tested SHA `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`; later docs-only head changes existed.
+- **Evidence:** Run #159 succeeded with 52 Flutter tests, generated 100 Hugging Face parity fixtures and a successful Android debug APK build/artifact upload. Its release tag `nocap-ai-debug-159` was checked via Git ref and resolves to main base SHA `f856986d71dbca97a84fcb7c187a29cba86866f5`, not the tested feature SHA. Treat the release tag as provenance-mismatched.
+- **Correction:** Workflow commit `0001eff5686d4db13eee54d9663fdc055cff1b19` upgrades `softprops/action-gh-release` to v3 and explicitly sets `target_commitish: ${{ github.sha }}`.
+- **CI:** Run #169 attempt 1 failed at APK build due Maven Central HTTP 429 for `javawriter:2.5.0` and `asm:9.1`. Retry attempt 2 is in progress; no corrected tag has yet been verified. See https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899.
+- **Files:** `.github/workflows/build-apk.yml`, `docs/WORK_TRACKER.md`, `reports/latest.md`, and this handoff ledger.
+- **Data/training:** No new corpus downloads, training, tuning or final-test evaluation.
+- **Git:** Only feature branch changed; PR #2 remains draft, main unchanged.
+- **Next action:** Verify retry #2. Confirm the next release tag resolves exactly to run #169's head SHA before distributing any asset.
