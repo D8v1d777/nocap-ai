@@ -190,15 +190,15 @@ class _VerdictPageState extends State<VerdictPage> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
-                  children: _calibratedResult.probabilities.entries
-                      .toList()
-                        ..sort((a, b) => b.value.compareTo(a.value))
-                        .map((e) => _ProbabilityRow(
-                              label: _translateLabel(e.key),
-                              probability: e.value,
-                              color: _labelColor(e.key),
-                            ))
-                        .toList(),
+                  children: (_calibratedResult.probabilities.entries
+                          .toList()
+                            ..sort((a, b) => b.value.compareTo(a.value)))
+                      .map((e) => _ProbabilityRow(
+                            label: _translateLabel(e.key),
+                            probability: e.value,
+                            color: _labelColor(e.key),
+                          ))
+                      .toList(),
                 ),
               ),
             ),

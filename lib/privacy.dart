@@ -1,7 +1,7 @@
 library privacy;
 
 import 'dart:convert';
-import 'dart:developer' show debugPrint;
+import 'dart:developer';
 
 import 'classifier_service.dart';
 
@@ -9,7 +9,7 @@ import 'classifier_service.dart';
 /// Ensures the app operates fully offline with no data leakage
 
 class PrivacyEnforcer {
-  /// Verify no network permissions in AndroidManifest
+  /// Verify no network permissions in AndroidManifest (reserved for future verification)
   static const List<String> _forbiddenPermissions = [
     'android.permission.INTERNET',
     'android.permission.ACCESS_NETWORK_STATE',
@@ -82,33 +82,33 @@ class SecureLogger {
   static void log(String message, {String? tag}) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final prefix = tag != null ? '[$tag] ' : '';
-    debugPrint('$prefix$message');
+    developer.log('$prefix$message');
   }
 
   static void logInput(String source, String text) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final sanitized = PrivacyEnforcer.sanitizeForLog(text);
-    debugPrint('[INPUT:$source] $sanitized');
+    developer.log('[INPUT:$source] $sanitized');
   }
 
   static void logClassification(ClassificationResult result) {
     if (!PrivacyEnforcer.isDebugMode) return;
     final sanitized = PrivacyEnforcer.sanitizeResult(result);
-    debugPrint('[CLASSIFY] ${jsonEncode(sanitized)}');
+    developer.log('[CLASSIFY] ${jsonEncode(sanitized)}');
   }
 
   static void logError(dynamic error, StackTrace? stack, {String? context}) {
     final sanitized = PrivacyEnforcer.sanitizeError(error, stack);
     final ctx = context != null ? ' [$context]' : '';
-    debugPrint('[ERROR$ctx] $sanitized');
+    developer.log('[ERROR$ctx] $sanitized');
     if (stack != null && PrivacyEnforcer.isDebugMode) {
-      debugPrint(stack.toString());
+      developer.log(stack.toString());
     }
   }
 
   static void logPerformance(String operation, int milliseconds) {
     if (!PrivacyEnforcer.isDebugMode) return;
-    debugPrint('[PERF:$operation] ${milliseconds}ms');
+    developer.log('[PERF:$operation] ${milliseconds}ms');
   }
 }
 

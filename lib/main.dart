@@ -92,12 +92,10 @@ class _HomePageState extends State<HomePage> {
 
     try {
       final input = await InputPipeline.processPaste(text);
-      _lastInput = input;
 
       SecureLogger.logInput(source.name, text);
 
       final result = await _classifier.classify(input.text);
-      _lastResult = result;
 
       SecureLogger.logClassification(result);
 

@@ -1,14 +1,13 @@
 library tokenizer;
 
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 
 /// BPE Tokenizer compatible with Hugging Face tokenizers (DistilBERT)
 /// Implements byte-level BPE as used by DistilBERT tokenizer
 class BPETokenizer {
   final Map<String, int> _vocab;
-  final List<List<String>> _merges; // Kept for potential future use
+  final List<List<String>> _merges; // Kept for potential future use (e.g., serialization)
   final Map<String, int> _mergeRanks;
   final int _clsTokenId;
   final int _sepTokenId;

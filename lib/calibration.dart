@@ -1,6 +1,6 @@
 library calibration;
 
-import 'dart:math' show log, exp, max;
+import 'dart:math' show log, exp;
 
 import 'classifier_service.dart';
 
@@ -115,7 +115,8 @@ class IsotonicCalibration {
 /// Calibration manager - selects and applies calibration
 class CalibrationManager {
   final TemperatureScaling _tempScaling;
-  final Map<String, IsotonicCalibration> _isotonicCalibrators;
+  // Reserved for future per-class isotonic calibration
+  final Map<String, IsotonicCalibration> _isotonicCalibrators = {};
 
   CalibrationManager._(this._tempScaling, this._isotonicCalibrators);
 

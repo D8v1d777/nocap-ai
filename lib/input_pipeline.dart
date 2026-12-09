@@ -1,6 +1,5 @@
 library input_pipeline;
 
-import 'dart:io';
 import 'package:flutter/services.dart';
 
 /// Input source type
@@ -100,10 +99,15 @@ class InputPipeline {
     int latin = 0;
 
     for (final codeUnit in text.codeUnits) {
-      if (codeUnit >= 0x0900 && codeUnit <= 0x097F) devanagari++;
-      else if (codeUnit >= 0x0C00 && codeUnit <= 0x0C7F) telugu++;
-      else if (codeUnit >= 0x0980 && codeUnit <= 0x09FF) bengali++;
-      else if (codeUnit >= 0x0020 && codeUnit <= 0x007E) latin++;
+      if (codeUnit >= 0x0900 && codeUnit <= 0x097F) {
+        devanagari++;
+      } else if (codeUnit >= 0x0C00 && codeUnit <= 0x0C7F) {
+        telugu++;
+      } else if (codeUnit >= 0x0980 && codeUnit <= 0x09FF) {
+        bengali++;
+      } else if (codeUnit >= 0x0020 && codeUnit <= 0x007E) {
+        latin++;
+      }
     }
 
     final total = devanagari + telugu + bengali + latin;

@@ -1,8 +1,7 @@
 library classifier_service;
 
 import 'dart:async';
-import 'dart:math' show exp, max;
-import 'dart:typed_data';
+import 'dart:math' show exp;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
 import 'tokenizer.dart';
@@ -136,18 +135,20 @@ class ClassifierService {
       // Run inference
       final outputs = await _session!.runAsync(_runOptions!, inputs);
 
-      // Extract logits - handle different output formats
-      double logits = 0;
-      final outputValues = outputs.firstOrNull?.value;
-      if (outputValues is OrtValueTensor) {
-        // Get the buffer data
-        final buffer = outputValues.buffer;
-        if (buffer != null) {
-          final floatData = buffer.asFloat32List();
-          logits = floatData.toList().cast<double>();
+      // Extract logits
+      List<double> logits = [];
+      if (outputs.isNotEmpty) {
+        final output = outputs.first;
+        final outputValue = output.value;
+        if (outputValue is OrtValueTensor) {
+          // Get data as Float32List
+          final floatData = outputValue.dataAsFloatList;
+          if (floatData != null) {
+            logits = floatData.cast<double>().toList();
+          }
+        } else if (outputValue is List) {
+          logits = outputValue.cast<double>().toList();
         }
-      } else if (outputValues is List) {
-        logits = outputValues.cast<double>().toList();
       }
 
       // Release output tensors

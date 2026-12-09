@@ -3,8 +3,8 @@ library explanations;
 /// Explanation generator for scam verdicts
 /// Provides plain-language reasons in multiple languages
 class ExplanationGenerator {
-  // Language codes
-  static const String _en = 'en';
+  // Language codes (kept for reference)
+  // static const String _en = 'en';
   static const String _hi = 'hi';
   static const String _te = 'te';
   static const String _bn = 'bn';
