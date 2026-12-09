@@ -8,7 +8,7 @@ import 'package:flutter/services.dart' show rootBundle;
 /// Implements byte-level BPE as used by DistilBERT tokenizer
 class BPETokenizer {
   final Map<String, int> _vocab;
-  final List<List<String>> _merges;
+  final List<List<String>> _merges; // Kept for potential future use
   final Map<String, int> _mergeRanks;
   final int _clsTokenId;
   final int _sepTokenId;
@@ -25,14 +25,15 @@ class BPETokenizer {
   BPETokenizer._({
     required Map<String, int> vocab,
     required List<List<String>> merges,
-    required this._maxLength,
+    required int maxLength,
   })  : _vocab = vocab,
         _merges = merges,
         _mergeRanks = _computeMergeRanks(merges),
         _clsTokenId = vocab[clsToken] ?? 101,
         _sepTokenId = vocab[sepToken] ?? 102,
         _padTokenId = vocab[padToken] ?? 0,
-        _unkTokenId = vocab[unkToken] ?? 100;
+        _unkTokenId = vocab[unkToken] ?? 100,
+        _maxLength = maxLength;
 
   /// Load tokenizer from assets (vocab.json + merges.txt)
   static Future<BPETokenizer> fromAssets({

@@ -1,7 +1,6 @@
 library main;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'input_pipeline.dart';
 import 'classifier_service.dart';
 import 'calibration.dart';
@@ -45,8 +44,6 @@ class _HomePageState extends State<HomePage> {
   bool _isInitializing = true;
   bool _isClassifying = false;
   String? _initError;
-  ProcessedInput? _lastInput;
-  ClassificationResult? _lastResult;
 
   @override
   void initState() {
@@ -148,7 +145,6 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nocap AI'),
-        subtitle: const Text('Offline Scam Detector'),
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),

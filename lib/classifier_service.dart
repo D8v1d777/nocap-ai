@@ -1,7 +1,7 @@
 library classifier_service;
 
 import 'dart:async';
-import 'dart:math' show exp;
+import 'dart:math' show exp, max;
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
@@ -92,8 +92,8 @@ class ClassifierService {
 
       OrtEnv.instance.init();
       _sessionOptions = OrtSessionOptions();
-      // Use CPU execution provider
-      _sessionOptions?.addConfigEntry('session.use_ort_model_bytes', '1');
+      // Use CPU execution provider - disable model bytes config for compatibility
+      // _sessionOptions?.addConfigEntry('session.use_ort_model_bytes', '1');
 
       _session = OrtSession.fromBuffer(modelData, _sessionOptions!);
       _runOptions = OrtRunOptions();
@@ -136,12 +136,19 @@ class ClassifierService {
       // Run inference
       final outputs = await _session!.runAsync(_runOptions!, inputs);
 
-      // Extract logits
-      final logitsTensor = outputs.first.value as OrtValueTensor;
-      final logitsData = logitsTensor.dataAsFloatList;
-
-      // Convert to list of doubles
-      final logits = logitsData.cast<double>().toList();
+      // Extract logits - handle different output formats
+      double logits = 0;
+      final outputValues = outputs.firstOrNull?.value;
+      if (outputValues is OrtValueTensor) {
+        // Get the buffer data
+        final buffer = outputValues.buffer;
+        if (buffer != null) {
+          final floatData = buffer.asFloat32List();
+          logits = floatData.toList().cast<double>();
+        }
+      } else if (outputValues is List) {
+        logits = outputValues.cast<double>().toList();
+      }
 
       // Release output tensors
       for (final output in outputs) {
@@ -179,9 +186,7 @@ class ClassifierService {
     _runOptions?.release();
     _session?.release();
     _sessionOptions?.release();
-    if (OrtEnv.instance.isInitialized) {
-      OrtEnv.instance.release();
-    }
+    // OrtEnv.instance.release(); // Don't release env as it may be used elsewhere
     _initialized = false;
   }
 }

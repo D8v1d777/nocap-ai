@@ -6,6 +6,8 @@ import 'package:nocap_ai/tokenizer.dart';
 import 'package:nocap_ai/explanations.dart';
 import 'package:nocap_ai/calibration.dart';
 import 'package:nocap_ai/input_pipeline.dart';
+import 'package:nocap_ai/classifier_service.dart';
+import 'package:nocap_ai/privacy.dart';
 
 void main() {
   group('NocapApp', () {
@@ -222,33 +224,33 @@ void main() {
   });
 
   group('InputPipeline', () {
-    test('normalizes text', () {
-      final input = InputPipeline.processPaste('  Hello   world  ');
+    test('normalizes text', () async {
+      final input = await InputPipeline.processPaste('  Hello   world  ');
       expect(input.text, equals('Hello world'));
     });
 
-    test('detects English', () {
-      final input = InputPipeline.processPaste('Hello world');
+    test('detects English', () async {
+      final input = await InputPipeline.processPaste('Hello world');
       expect(input.detectedLanguage, equals('en'));
     });
 
-    test('detects Hindi (Devanagari)', () {
-      final input = InputPipeline.processPaste('नमस्ते दुनिया');
+    test('detects Hindi (Devanagari)', () async {
+      final input = await InputPipeline.processPaste('नमस्ते दुनिया');
       expect(input.detectedLanguage, equals('hi'));
     });
 
-    test('detects Telugu', () {
-      final input = InputPipeline.processPaste('నమస్కారం ప్రపంచం');
+    test('detects Telugu', () async {
+      final input = await InputPipeline.processPaste('నమస్కారం ప్రపంచం');
       expect(input.detectedLanguage, equals('te'));
     });
 
-    test('detects Bengali', () {
-      final input = InputPipeline.processPaste('নমস্কার বিশ্ব');
+    test('detects Bengali', () async {
+      final input = await InputPipeline.processPaste('নমস্কার বিশ্ব');
       expect(input.detectedLanguage, equals('bn'));
     });
 
-    test('removes control characters', () {
-      final input = InputPipeline.processPaste('Hello\x00\x1Fworld');
+    test('removes control characters', () async {
+      final input = await InputPipeline.processPaste('Hello\x00\x1Fworld');
       expect(input.text, equals('Helloworld'));
     });
   });

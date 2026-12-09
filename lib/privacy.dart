@@ -1,5 +1,10 @@
 library privacy;
 
+import 'dart:convert';
+import 'dart:developer' show debugPrint;
+
+import 'classifier_service.dart';
+
 /// Privacy enforcement and verification utilities
 /// Ensures the app operates fully offline with no data leakage
 

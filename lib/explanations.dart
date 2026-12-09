@@ -1,7 +1,5 @@
 library explanations;
 
-import 'package:flutter/material.dart';
-
 /// Explanation generator for scam verdicts
 /// Provides plain-language reasons in multiple languages
 class ExplanationGenerator {
@@ -127,15 +125,12 @@ class ExplanationGenerator {
     switch (verdict) {
       case 'scam':
         explanations.add('ఈ సందేశం దోషకరమైన సూచనలను చూపిస్తుంది.');
-
         break;
       case 'suspicious':
-        explanations.add('ఈ సందేశంలో కొన్ని ఆందోలనకరമായ పద్ధతులు ఉన్నాయి కానీ అది స్పష్టంగా మోసం కాదు.');
-
+        explanations.add('ఈ సందేశంలో కొన్ని ఆందోలనకరమైన పద్ధతులు ఉన్నాయి కానీ అది స్పష్టంగా మోసం కాదు.');
         break;
       case 'safe':
-        explanations.add(' Fuerzas মতোوہ 위험 संकेत नहीं मिले। यह एक वैध संदेश प्रतीत होता है।');
-
+        explanations.add('ఈ సందేశం చోటు లేనిదని సూచిస్తుంది. ఇది చట్టబద్ధ సందేశంగా కనిపిస్తుంది.');
         break;
     }
 
@@ -152,8 +147,7 @@ class ExplanationGenerator {
 
     if (verdict != 'safe') {
       explanations.add(
-        '⚠️ ఎప్పుడూ OTP, PIN లేదా पासवорд్‌లను పంచుకోకండి. మీ బ్యాంకుతో স্বతంత్రంగా вериఫై చేయండి.',
-
+        '⚠️ ఎప్పుడూ OTP, PIN లేదా పాస్‌వర్డ్‌లను పంచుకోకండి. మీ బ్యాంకుతో స్వతంత్రంగా ధృవీకరించండి.',
       );
     }
 
@@ -266,45 +260,27 @@ class ExplanationGenerator {
       case 'upi_request':
         return '• UPI ద్వారా డబ్బు అడిగుతుంది లేదా చెల్లింపు అనుమోదించడానికి అడిగుతుంది';
       case 'otp_request':
-        return '• OTP, PIN లేదా पासవорд్ అడిగుతుంది — చట్టబద్ధ సంస్థలు ఎప్పుడూ అడగవు';
+        return '• OTP, PIN లేదా పాస్‌వర్డ్ అడిగుతుంది — చట్టబద్ధ సంస్థలు ఎప్పుడూ అడగవు';
       case 'kyc_threat':
-        return '• ఖాతా మూచడం/KYC ավարտమూ లేదాุก();
-
-
+        return '• ఖాతా మూచడం/KYC ముగింపు — బి juxt SMS ద్వారా భయపడ左传ు';
       case 'suspicious_url':
         return '• సందేహాస్పద లేదా చిన్న లింక్ ఉంది — ఫిషింగ్ సైట్కు తీసుకెళ్లవచ్చు';
       case 'impersonation':
-        return '• బ్యాంకు, ప్రభుత్వం లేదా డెలివరీ సేవ ישראל
-
-
+        return '• ಬ್ಯಾಂಕ್, ਸਰਕਾਰ లేదా డెలివరీ సేవలencji ప్రతిరూపిస్తుందు';
       case 'job_offer':
-        return '• అడిగని ఉద్యోగ కోరిక ఎక్కువ బ 도시
-
-
+        return '• అడిగని ఉద్యోగ కోరిక, ఎక్కువ బందోబస్తు తక్కువ పని — నకలి';
       case 'loan_offer':
-        return '• క్రెడిట్ చెక్ లేకుండా తొలstván";
-
-
+        return '• క్రెడిట్ చెక్ లేకుండా తొల bağlantılar — సాధారణంగా கடవలें వొంగాలు';
       case 'lottery_prize':
-        return '• మీరు ఎప్పుడూ ఆటలేని లాటరీ/ఇनाम యధిగميص';
-
-
+        return '• మీరు ఎప్పుడూ ఆడలేని లాటరీ/ఇనాము గెలిపటన్నడुगానీ';
       case 'courier_delivery':
-        return '• నకలి డెలివరీ సూచన చెల్లింపు లేదా వ్యక్తిగత సమాచారం అడిగుతుంది';
-
-
+        return '• నకలి డెలివరీ సూచన, చెల్లింపు లేదా వ్యక్తిగత సమాచారం అడిగుతుంది';
       case 'digital_arrest':
-        return '• కాన Weltkriegs/డిజిటల్ అరెస్ట్ భయప’Europe
-
-
+        return '• డిజిటల్ అరెస్ట్/చట్ట നടపడి భయపెట్టడం — పోలీస్ ఇలా పని చేయదు';
       case 'investment_crypto':
-        return '• క్రిప్టో/నివేశంలో గారంటీ పెట్టిన 第五章
-
-
+        return '• క్రిప్టో/నివేశంలో గారంటీ పెట్టిన ఫలితాలు — నిజం అవ్వడానికి చాలా మంచిది';
       case 'refund_offer':
-        return '• రిఫండ్/ట్యాక్స్ రిటర్న్ కోరికchondritis'
-
-
+        return '• రిఫండ్/టాక్స్ రిటర్న్ కోరిక, బ్యాంక్ వివరాలు అడిగుతుంది';
       default:
         return '• సందేహాస్పద ప్యాటర్న్ కనుగొనబడింది: $signal';
     }
@@ -331,7 +307,7 @@ class ExplanationGenerator {
       case 'courier_delivery':
         return '• নকল ডেলিভারি বিজ্ঞপ্তি যা পেমেন্ট বা ব্যক্তিগত তথ্য চায়';
       case 'digital_arrest':
-        return '• আইনি کار্বাই/ডিজিটাল গ্রেফতারের হুমকি — পুলিশ এইভাবে কাজ করে না';
+        return '• আইনি কার্বাই/ডিজিটাল গ্রেফতারের হুমকি — পুলিশ এইভাবে কাজ করে না';
       case 'investment_crypto':
         return '• ক্রিপ্টো/বিনিয়োগে গারান্টিড উচ্চ রিটার্নের আশ্বাস — সত্য হওয়ার জন্য খুব ভালো';
       case 'refund_offer':

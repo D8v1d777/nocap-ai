@@ -1,5 +1,9 @@
 library calibration;
 
+import 'dart:math' show log, exp, max;
+
+import 'classifier_service.dart';
+
 /// Temperature scaling calibration for classifier outputs
 /// Based on "On Calibration of Modern Neural Networks" (Guo et al., 2017)
 class TemperatureScaling {
