@@ -93,18 +93,25 @@ def main():
     destination = ASSETS_DIR / MODEL_FILENAME
     shutil.copy2(quantized_model, destination)
 
-    # Also copy to the path expected by classifier_service.dart (model.onnx)
-    classifier_model = ASSETS_DIR / "model.onnx"
-    shutil.copy2(quantized_model, classifier_model)
+    # Export the checkpoint's actual cased WordPiece vocabulary for Dart.
+    # Do not alias this feature extractor to a classifier-looking model.onnx path.
+    from transformers import AutoTokenizer
 
-    # Keep tokenizer files alongside the model for a future real text pipeline.
-    AutoTokenizer.from_pretrained(MODEL_ID).save_pretrained(ASSETS_DIR)
-
-    # Also copy tokenizer to assets/tokenizer/ where classifier_service expects them
     TOKENIZER_DIR = Path("assets/tokenizer")
     TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
-    AutoTokenizer.from_pretrained(MODEL_ID).save_pretrained(TOKENIZER_DIR)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+    if getattr(tokenizer, "do_lower_case", None) is not False:
+        raise RuntimeError("Expected the checkpoint's cased tokenizer (do_lower_case=false).")
+    tokenizer.save_pretrained(TOKENIZER_DIR)
 
+    vocab_path = TOKENIZER_DIR / "vocab.txt"
+    if not vocab_path.is_file():
+        raise FileNotFoundError("Expected WordPiece vocab.txt from the checkpoint tokenizer.")
+    vocab_size = len(vocab_path.read_text(encoding="utf-8").splitlines())
+    if vocab_size < 100000:
+        raise RuntimeError(f"Unexpectedly small multilingual WordPiece vocabulary: {vocab_size}")
+
+    tokenizer_digest = hashlib.sha256(vocab_path.read_bytes()).hexdigest()
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     metadata = {
         "model_id": MODEL_ID,
@@ -117,6 +124,10 @@ def main():
         "input_names": input_names,
         "output_names": output_names,
         "sha256": digest,
+        "tokenizer_type": "bert-wordpiece",
+        "tokenizer_do_lower_case": False,
+        "tokenizer_vocab_sha256": tokenizer_digest,
+        "vocab_size": vocab_size,
     }
     (ASSETS_DIR / "runtime-benchmark-model.json").write_text(
         json.dumps(metadata, indent=2) + "\n",
