@@ -465,3 +465,45 @@ Created [Issue #3 — First-build quality gate](https://github.com/D8v1d777/noca
 ### Authorization boundary
 
 No corpus download, license acknowledgement, training, tuning, model selection, or final-test evaluation was authorized or performed in this audit. PR #2 remains draft and unmerged; `main` remains untouched. The next implementation stage should address inference-contract and tokenizer correctness first, then privacy/logging and evaluation-pipeline defects, with tests and CI evidence before any claim of completion.
+
+
+## Owner-approved P0 inference/tokenizer corrections — 2026-12-09
+
+The owner approved P0 inference and tokenizer corrections. The implementation is on `fix/benchmark-integrity-disclosure`; it is not yet complete until the upstream tokenizer parity test and current CI pass.
+
+### Changes
+
+- Replaced the incorrect byte-level BPE implementation with a cased BERT WordPiece tokenizer for the multilingual DistilBERT checkpoint. It reads the upstream line-ordered `vocab.txt` and does not invent fallback special-token IDs.
+- Added strict classifier artifact metadata validation: task must be text classification, classification head must be true, label order must be exactly `safe, spam, scam`, ONNX input names must be `input_ids` and `attention_mask`, output must be a single `logits` tensor with [1,3] shape, tokenizer type/lowercase/length must match, and model/vocabulary hashes must be valid SHA-256 digests.
+- Initialization verifies model and vocabulary SHA-256 values and vocabulary size before creating a session. Inference checks exactly three output values and releases ONNX resources in a finally block.
+- Removed the feature-extractor alias at `assets/models/model.onnx`; app now references a distinct future classifier path and displays a verified-model-unavailable state if it is absent.
+- Model-export script now saves the upstream WordPiece vocabulary and generates 100 Hugging Face parity fixtures across English, Hindi, Telugu, Bengali and code-mixed examples.
+- Added unit tests for WordPiece segmentation and strict metadata rejection, plus a non-destructive protection policy that never deletes source messages or dismisses source notifications.
+
+### CI evidence and current blocker
+
+- [Run #154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266): failed at Flutter analysis because the new factory call was missing its `BPETokenizer.` qualifier. Corrected.
+- [Run #157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969): Flutter analysis passed. Test stage reported 51 passed / 1 failed. The failing parity test accessed Flutter assets without initializing `TestWidgetsFlutterBinding`; the failure occurred before tokenizer comparisons and is not evidence of a token mismatch. Test harness corrected in commit `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
+- [Run #159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630): new verification after the binding correction; currently running at Flutter project initialization when this report was written. Result NOT YET VERIFIED.
+- Earlier run #126's APK build failure was caused by Maven Central HTTP 429 for Gradle artifacts. A successful APK build on the latest code remains required.
+
+### Product truth
+
+The current ONNX artifact remains a feature extractor. The separate classifier artifact has not been trained or exported. The app must not emit classifier-derived verdicts until a matching trained three-class model, tokenizer, provenance metadata, calibration and reference parity are available. P0 is not marked complete until the latest CI parity test passes.
+
+## Nocap Guard background-monitoring research and safety decision — 2026-12-09
+
+Research memo: [docs/NOCAP_GUARD_BACKGROUND_RESEARCH.md](NOCAP_GUARD_BACKGROUND_RESEARCH.md). Tracking issue: [#4](https://github.com/D8v1d777/nocap-ai/issues/4).
+
+- Prefer an optional, user-enabled Android `NotificationListenerService` to event-triggered inspection, rather than polling every 15 minutes. WorkManager's 15-minute minimum is not an exact execution guarantee and periodic tasks can be deferred by system scheduling.
+- Notification-listener access exposes only the content present in notifications; it is not access to full SMS/WhatsApp chat databases. Hidden, truncated or absent previews must be marked not assessable.
+- Full SMS Provider access/privileged SMS delivery requires the default SMS-app role; Google Play applies additional restrictions to SMS permissions. The first version should not become a default SMS app.
+- Do not automatically delete, archive, hide, block, or dismiss messages/notifications in source apps. Instead use a Nocap-owned shadow quarantine/review queue; local review can be dismissed without modifying the original.
+- High-impact bank/payment, OTP/authentication, insurance, government, utilities, healthcare and essential-service content is preserved even when a warning is shown. These are not blanket sender or topic allowlists.
+- If the classifier/calibration is missing, or notification content is unavailable, use Not Assessed / Needs Review rather than Safe.
+- Added `lib/protection_policy.dart` and tests for preserve-source invariants and abstention. This is a decision model only; native NotificationListenerService and persistent review queue are NOT implemented yet.
+- No memory, battery or scan-coverage claims are made. Measure on low-end Android devices before marketing efficiency or complete coverage.
+
+### Research references
+
+The background design is grounded in Android documentation for WorkManager periodic tasks, Telephony/default SMS role and NotificationListenerService, plus the SMS legitimate-bulk false-positive study by Reaves et al. (ACM WiSec 2016, DOI 10.1145/2939918.2939937). See the linked memo for primary references, limitations and release acceptance gates.
