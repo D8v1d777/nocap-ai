@@ -56,7 +56,7 @@ Do not rely on chat history as the project record. Git history, the tracker, the
 
 ## Current task pointer
 
-Continue the active plan in `docs/superpowers/plans/2026-12-07-scam-shield-sms-ingestion.md`, using `docs/CLAUDE_CODE_NEXT_TASK.md` as the execution brief. Do not begin classifier training in this task.
+Continue the owner-approved P0 inference/tokenizer safety gate using `docs/CLAUDE_CODE_NEXT_TASK.md` as the current execution brief. Do not treat the benchmark feature extractor as a classifier. Do not begin training without separate explicit approval. After P0 parity and CI gates pass, proceed to Issue #4's opt-in, event-driven notification-monitoring design in observation-only mode.
 
 
 ## Prompting and agent-continuity references
