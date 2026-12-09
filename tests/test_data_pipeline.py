@@ -8,6 +8,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "scam_shield"
 
+try:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    import pandas as pd
+    PYARROW_AVAILABLE = True
+except ImportError:
+    PYARROW_AVAILABLE = False
+    pd = None
+
 
 def load_script(name, relative_path):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative_path)
@@ -574,6 +583,268 @@ class DatasetPipelineTests(unittest.TestCase):
             self.assertTrue(gate.run_all_gates(), "All gates should pass on valid fixture data")
         finally:
             self.tearDown_validation()
+
+
+# --- Bengali SMS Smishing Evaluation Corpus Tests ---
+
+@unittest.skipIf(not PYARROW_AVAILABLE, "pyarrow not available; skipping Bengali parquet tests")
+class BengaliSMSSmishingTests(unittest.TestCase):
+    """Tests for Bengali SMS Smishing evaluation corpus parser and validation gates."""
+
+    def setUp(self):
+        """Create temporary directory with fixture parquet files (generated in-memory)."""
+        self.tmp_dir = Path(tempfile.mkdtemp(prefix="nocap_bengali_test_"))
+        # Monkey-patch RAW path for testing
+        self._original_raw = preparer.RAW
+        self._original_processed = validator.PROCESSED
+        preparer.RAW = self.tmp_dir / ".training-data" / "raw"
+        validator.PROCESSED = self.tmp_dir / ".training-data" / "processed"
+        validator.PROCESSED.mkdir(parents=True)
+        # Create parquet fixtures in-memory
+        raw_dir = preparer.RAW / "bengali_sms_smishing_eval"
+        raw_dir.mkdir(parents=True)
+
+        train_data = {
+            "text": [
+                "আপনি ৩ vori gold জিতেছেন! Claim করুন: +8801716677889",
+                "Tumi ki kheladhula korcho?",
+                "Bonus soho 2GB-45Tk-3din. Dial *121*5534#",
+                r"জয়! আপনি Google লটারিতে \$৫০০০০ জিতেছেন।",
+                "Congratulations on your new job!",
+            ],
+            "label": ["smish", "normal", "promo", "smish", "normal"],
+            "source": ["CodeMix", "Banglish", "Banglish", "Bengali", "English"],
+        }
+        val_data = {
+            "text": [
+                "Your OTP is 123456. Do not share.",
+                "Free gift! Click here: http://scam.com",
+            ],
+            "label": ["normal", "smish"],
+            "source": ["English", "CodeMix"],
+        }
+        test_data = {
+            "text": [
+                "Bank alert: Your account debited 5000.",
+                "You won lottery! Call now.",
+            ],
+            "label": ["normal", "smish"],
+            "source": ["English", "Banglish"],
+        }
+        for split, data in [("train", train_data), ("validation", val_data), ("test", test_data)]:
+            table = pa.Table.from_pydict(data)
+            path = raw_dir / "data" / f"{split}-00000-of-00001.parquet"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            pq.write_table(table, path)
+
+        # Load source config
+        registry = json.loads((ROOT / "dataset_sources.json").read_text(encoding="utf-8"))
+        self.source = next(x for x in registry["sources"] if x["id"] == "bengali_sms_smishing_eval")
+
+    def tearDown(self):
+        preparer.RAW = self._original_raw
+        validator.PROCESSED = self._original_processed
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def _write_processed_files(self, rows: list[dict], summary: dict):
+        """Helper to write processed JSONL and summary JSON for validation tests."""
+        jsonl_path = validator.PROCESSED / "bengali_sms_smishing_eval.jsonl"
+        summary_path = validator.PROCESSED / "bengali_sms_smishing_eval.summary.json"
+        with jsonl_path.open("w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row) + "\n")
+        with summary_path.open("w", encoding="utf-8") as f:
+            json.dump(summary, f)
+
+    def test_bengali_parser_loads_all_three_splits(self):
+        """Parser should load train, validation, test parquet files."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self.assertEqual(len(rows), 9)  # 5 train + 2 val + 2 test
+        splits = {r["split"] for r in rows}
+        self.assertEqual(splits, {"train", "validation", "test"})
+
+    def test_bengali_parser_label_mapping(self):
+        """Labels mapped correctly: normal->safe, promo->spam, smish->scam."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        labels = {r["label"] for r in rows}
+        self.assertEqual(labels, {"safe", "spam", "scam"})
+        for r in rows:
+            self.assertIn(r["label"], {"safe", "spam", "scam"})
+            # Verify mapping
+            if r["source_label"] == "normal":
+                self.assertEqual(r["label"], "safe")
+            elif r["source_label"] == "promo":
+                self.assertEqual(r["label"], "spam")
+            elif r["source_label"] == "smish":
+                self.assertEqual(r["label"], "scam")
+
+    def test_bengali_parser_preserves_metadata(self):
+        """Must preserve family (source), language, channel, origin."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        for r in rows:
+            self.assertIn("family", r)
+            self.assertIn("language", r)
+            self.assertIn("channel", r)
+            self.assertIn("origin", r)
+            self.assertIn("source_split", r)
+            self.assertEqual(r["channel"], "sms")
+            self.assertEqual(r["origin"], "real")
+            self.assertIn(r["family"], {"CodeMix", "Banglish", "Bengali", "English"})
+            self.assertIn(r["language"], {"bn", "en", "bn_en"})
+
+    def test_bengali_parser_language_mapping(self):
+        """Language field correctly derived from family."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        for r in rows:
+            if r["family"] == "Bengali":
+                self.assertEqual(r["language"], "bn")
+            elif r["family"] == "English":
+                self.assertEqual(r["language"], "en")
+            elif r["family"] in ("CodeMix", "Banglish"):
+                self.assertEqual(r["language"], "bn_en")
+
+    def test_bengali_parser_detects_exact_text_leakage(self):
+        """Exact same text in multiple splits must be rejected."""
+        # Add duplicate text to validation split
+        raw_dir = preparer.RAW / "bengali_sms_smishing_eval"
+        val_path = raw_dir / "data" / "validation-00000-of-00001.parquet"
+        # Read existing and append duplicate
+        import pyarrow.parquet as pq
+        table = pq.read_table(val_path)
+        df = table.to_pandas()
+        # Add duplicate of first train row
+        dup_row = {"text": "আপনি ৩ vori gold জিতেছেন! Claim করুন: +8801716677889", "label": "smish", "source": "CodeMix"}
+        df = pd.concat([df, pd.DataFrame([dup_row])], ignore_index=True)
+        pq.write_table(pa.Table.from_pandas(df), val_path)
+
+        with self.assertRaises(ValueError) as cm:
+            preparer.load_bengali_sms_smishing_parquet(self.source)
+        self.assertIn("Exact-text leakage detected", str(cm.exception))
+
+    def test_bengali_parser_detects_family_leakage(self):
+        """Same family in multiple splits must be rejected."""
+        # Add row with Banglish family to validation (already in train)
+        raw_dir = preparer.RAW / "bengali_sms_smishing_eval"
+        val_path = raw_dir / "data" / "validation-00000-of-00001.parquet"
+        import pyarrow.parquet as pq
+        table = pq.read_table(val_path)
+        df = table.to_pandas()
+        dup_row = {"text": "Different Banglish text", "label": "smish", "source": "Banglish"}
+        df = pd.concat([df, pd.DataFrame([dup_row])], ignore_index=True)
+        pq.write_table(pa.Table.from_pandas(df), val_path)
+
+        with self.assertRaises(ValueError) as cm:
+            preparer.load_bengali_sms_smishing_parquet(self.source)
+        self.assertIn("Family leakage detected", str(cm.exception))
+
+    def test_bengali_parser_emits_group_id(self):
+        """Each row must have deterministic group_id based on normalized text."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        for r in rows:
+            self.assertIn("group_id", r)
+            self.assertEqual(len(r["group_id"]), 64)  # SHA-256 hex
+            expected_gid = preparer.group_key(r["text"])
+            self.assertEqual(r["group_id"], expected_gid)
+
+    def test_bengali_parser_emits_valid_normalized_jsonl(self):
+        """Output must be valid JSONL with expected schema."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        required_fields = {"text", "label", "language", "channel", "source_id", "source_label",
+                           "source", "origin", "family", "source_split", "split", "group_id"}
+        for r in rows:
+            self.assertEqual(set(r.keys()), required_fields)
+            self.assertIn(r["label"], {"safe", "spam", "scam"})
+            self.assertIn(r["language"], {"bn", "en", "bn_en"})
+            self.assertIn(r["split"], {"train", "validation", "test"})
+            self.assertEqual(len(r["group_id"]), 64)
+
+    def test_bengali_parser_rejects_missing_raw_files(self):
+        """Parser should fail if raw parquet files don't exist."""
+        empty_dir = Path(tempfile.mkdtemp(prefix="nocap_bengali_empty_"))
+        try:
+            original_raw = preparer.RAW
+            preparer.RAW = empty_dir / ".training-data" / "raw"
+            with self.assertRaises(FileNotFoundError):
+                preparer.load_bengali_sms_smishing_parquet(self.source)
+        finally:
+            preparer.RAW = original_raw
+            shutil.rmtree(empty_dir, ignore_errors=True)
+
+    # --- Validation gate tests for evaluation corpus ---
+
+    def test_eval_gate_e1_family_isolation(self):
+        """Gate E1: Zero exact-text overlap with training corpora."""
+        # Create mock training corpus with some group_ids
+        jsonl_path = validator.PROCESSED / "scam_shield_sms.jsonl"
+        jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+        with jsonl_path.open("w", encoding="utf-8") as f:
+            f.write('{"group_id": "a" * 64, "family": "fam1"}\n')
+
+        # Process Bengali data (no overlap)
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self._write_processed_files(rows, {"rows": len(rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        gate.load_data()
+        passed, msg = gate.gate_e1_family_isolation()
+        self.assertTrue(passed, f"Should pass with no overlap: {msg}")
+
+    def test_eval_gate_e1_family_isolation_detects_leakage(self):
+        """Gate E1: Detects exact-text overlap with training."""
+        # Create mock training corpus with a specific group_id
+        jsonl_path = validator.PROCESSED / "scam_shield_sms.jsonl"
+        jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+        # Use the group_id of first Bengali row
+        bengali_rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        leaked_gid = bengali_rows[0]["group_id"]
+        with jsonl_path.open("w", encoding="utf-8") as f:
+            f.write(json.dumps({"group_id": leaked_gid, "family": "fam1"}) + "\n")
+
+        self._write_processed_files(bengali_rows, {"rows": len(bengali_rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        gate.load_data()
+        passed, msg = gate.gate_e1_family_isolation()
+        self.assertFalse(passed, "Should fail with exact-text leakage")
+        self.assertIn("EXACT-TEXT LEAKAGE", msg)
+
+    def test_eval_gate_e2_label_balance(self):
+        """Gate E2: Evaluation val/test have >=5% per class."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self._write_processed_files(rows, {"rows": len(rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        gate.load_data()
+        passed, msg = gate.gate_e2_label_balance()
+        self.assertTrue(passed, f"Should pass: {msg}")
+
+    def test_eval_gate_e3_language_coverage(self):
+        """Gate E3: Bengali, English, and Code-mixed languages present."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self._write_processed_files(rows, {"rows": len(rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        gate.load_data()
+        passed, msg = gate.gate_e3_language_coverage()
+        self.assertTrue(passed, f"Should pass: {msg}")
+
+    def test_eval_gate_e4_split_existence(self):
+        """Gate E4: Val and test splits exist."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self._write_processed_files(rows, {"rows": len(rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        gate.load_data()
+        passed, msg = gate.gate_e4_split_existence()
+        self.assertTrue(passed, f"Should pass: {msg}")
+
+    def test_eval_all_gates_pass(self):
+        """All 4 evaluation gates should pass on valid fixture data."""
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        self._write_processed_files(rows, {"rows": len(rows), "labels": {}, "splits": {}})
+
+        gate = validator.DataGate("bengali_sms_smishing_eval")
+        self.assertTrue(gate.run_eval_gates(), "All evaluation gates should pass")
 
 
 if __name__ == "__main__":

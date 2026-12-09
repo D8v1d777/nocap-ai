@@ -219,6 +219,189 @@ def load_scam_shield_csv(source: dict) -> list[dict]:
     return all_rows
 
 
+def load_bengali_sms_smishing_parquet(source: dict) -> list[dict]:
+    """Load and normalize Bengali SMS Smishing evaluation corpus (Parquet format).
+
+    Rules:
+    - Label mapping: normal→safe, promo→spam, smish→scam
+    - Preserve publisher splits: train, validation, test
+    - Family field is 'source' (language style: CodeMix, Banglish, Bengali, English)
+    - Channel: sms
+    - Origin: real
+    - Language: bn (Bengali), en (English), or bn_en (code-mixed)
+    - Detect exact-text and family leakage against training corpora (Scam Shield SMS)
+    - Emit deterministic group_id based on normalized text
+    """
+    source_dir = RAW / source["id"]
+    if not source_dir.is_dir():
+        raise FileNotFoundError(
+            f"Source directory not found: {source_dir}. Run download_datasets.py first."
+        )
+
+    # Required parquet files
+    required_files = {"data/train-00000-of-00001.parquet", "data/validation-00000-of-00001.parquet", "data/test-00000-of-00001.parquet"}
+    found_files = {str(f.relative_to(source_dir)) for f in source_dir.rglob("*.parquet")}
+    missing = required_files - found_files
+    if missing:
+        raise FileNotFoundError(f"Missing required parquet files: {missing}")
+
+    label_map = source["label_map"]
+    family_field = source["family_field"]
+    family_values = set(source["family_values"])
+    channel_values = set(source["channel_values"])
+    origin_values = set(source["origin_values"])
+
+    # Track leakage detection within this corpus
+    text_to_splits = defaultdict(set)
+    family_to_splits = defaultdict(set)
+    rows_by_split = defaultdict(list)
+
+    # Load each parquet file
+    for file_spec in source["files"]:
+        file_name = file_spec["path"]
+        publisher_split = file_spec["split"]
+
+        parquet_path = source_dir / file_name
+        try:
+            import pyarrow.parquet as pq
+        except ImportError:
+            raise ImportError("pyarrow is required to read Parquet files. Install with: pip install pyarrow")
+
+        table = pq.read_table(parquet_path)
+        df = table.to_pandas()
+
+        # Verify required columns
+        required_columns = {"text", "label", family_field}
+        missing_cols = required_columns - set(df.columns)
+        if missing_cols:
+            raise ValueError(f"Missing required columns in {file_name}: {missing_cols}")
+
+        for row_num, (_, row) in enumerate(df.iterrows(), 1):
+            # Label validation
+            raw_label = str(row["label"]).strip()
+            if raw_label not in label_map:
+                raise ValueError(
+                    f"Row {row_num} in {file_name}: unexpected label '{raw_label}'. "
+                    f"Expected: {sorted(label_map.keys())}"
+                )
+            label = label_map[raw_label]
+
+            # Family validation
+            family = str(row[family_field]).strip()
+            if family not in family_values:
+                raise ValueError(
+                    f"Row {row_num} in {file_name}: unexpected family '{family}'. "
+                    f"Expected: {sorted(family_values)}"
+                )
+
+            text = normalize_text(str(row["text"]))
+            if not text:
+                raise ValueError(f"Row {row_num} in {file_name}: empty message after normalization")
+
+            # Track for leakage detection
+            gid = group_key(text)
+            text_to_splits[gid].add(publisher_split)
+            family_to_splits[family].add(publisher_split)
+
+            # Determine language from family/source field
+            if family in ("Bengali",):
+                language = "bn"
+            elif family in ("English",):
+                language = "en"
+            elif family in ("CodeMix", "Banglish"):
+                language = "bn_en"
+            else:
+                language = "bn_en"  # default for code-mixed
+
+            normalized_row = {
+                "text": text,
+                "label": label,
+                "language": language,
+                "channel": "sms",
+                "source_id": source["id"],
+                "source_label": raw_label,
+                "source": source["id"],
+                "origin": "real",
+                "family": family,
+                "source_split": publisher_split,
+                "split": publisher_split,
+                "group_id": gid,
+            }
+            rows_by_split[publisher_split].append(normalized_row)
+
+    # Leakage detection within this corpus: exact text
+    text_leaks = {gid: splits for gid, splits in text_to_splits.items() if len(splits) > 1}
+    if text_leaks:
+        leak_details = []
+        for gid, splits in text_leaks.items():
+            leak_details.append(f"  group_id={gid[:16]}... splits={sorted(splits)}")
+        raise ValueError(
+            f"Exact-text leakage detected within Bengali SMS Smishing corpus ({len(text_leaks)} groups):\n"
+            + "\n".join(leak_details)
+        )
+
+    # Leakage detection within this corpus: family
+    family_leaks = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
+    if family_leaks:
+        leak_details = []
+        for fam, splits in family_leaks.items():
+            leak_details.append(f"  family={fam} splits={sorted(splits)}")
+        raise ValueError(
+            f"Family leakage detected within Bengali SMS Smishing corpus ({len(family_leaks)} families):\n"
+            + "\n".join(leak_details)
+        )
+
+    # Combine all rows
+    all_rows = []
+    for split in ("train", "validation", "test"):
+        all_rows.extend(rows_by_split[split])
+
+    return all_rows
+
+
+def check_cross_corpus_leakage(eval_rows: list[dict], training_corpus_ids: list[str]) -> None:
+    """Check for family/template leakage between evaluation corpus and training corpora."""
+    # Load training corpus group_ids and families
+    training_gids = set()
+    training_families = set()
+
+    for corpus_id in training_corpus_ids:
+        summary_path = PROCESSED / f"{corpus_id}.summary.json"
+        if not summary_path.is_file():
+            continue  # Training corpus not yet prepared
+
+        jsonl_path = PROCESSED / f"{corpus_id}.jsonl"
+        if not jsonl_path.is_file():
+            continue
+
+        with jsonl_path.open("r", encoding="utf-8") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                training_gids.add(row["group_id"])
+                training_families.add(row.get("family", ""))
+
+    # Check evaluation corpus against training
+    eval_gids = {row["group_id"] for row in eval_rows}
+    eval_families = {row.get("family", "") for row in eval_rows}
+
+    gid_overlap = eval_gids & training_gids
+    if gid_overlap:
+        raise ValueError(
+            f"EXACT-TEXT LEAKAGE: {len(gid_overlap)} evaluation messages have identical normalized text "
+            f"to training corpus. Group IDs: {sorted(list(gid_overlap))[:10]}..."
+        )
+
+    family_overlap = eval_families & training_families
+    if family_overlap:
+        # Note: family names may differ across corpora (Scam Shield uses template IDs,
+        # Bengali uses language style). This is a proxy check.
+        # Real check would be Jaccard similarity on message text.
+        print(f"WARNING: {len(family_overlap)} family names overlap with training corpus: {sorted(family_overlap)}. "
+              f"Manual near-duplicate verification recommended.")
+
+
 def assign_splits(rows: list[dict]) -> None:
     for row in rows:
         bucket = int(row["group_id"][:8], 16) % 100
@@ -243,6 +426,12 @@ def main() -> int:
             assign_splits(rows)
         elif source["id"] == "scam_shield_sms":
             rows = load_scam_shield_csv(source)
+        elif source["id"] == "bengali_sms_smishing_eval":
+            rows = load_bengali_sms_smishing_parquet(source)
+            # Cross-corpus leakage check against training corpora
+            training_corpus_ids = source.get("isolation_required_from", [])
+            if training_corpus_ids:
+                check_cross_corpus_leakage(rows, training_corpus_ids)
         else:
             raise ValueError(f"No audited parser is implemented for source: {source['id']}")
 
