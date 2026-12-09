@@ -509,3 +509,12 @@ Research memo: [docs/NOCAP_GUARD_BACKGROUND_RESEARCH.md](NOCAP_GUARD_BACKGROUND_
 ### Research references
 
 The background design is grounded in Android documentation for WorkManager periodic tasks, Telephony/default SMS role and NotificationListenerService, plus the SMS legitimate-bulk false-positive study by Reaves et al. (ACM WiSec 2016, DOI 10.1145/2939918.2939937). See the linked memo for primary references, limitations and release acceptance gates.
+
+
+## Debug release provenance audit — 2026-12-09
+
+The P0 code verification remains successful on run #159: [52 Flutter tests passed, 100 Hugging Face tokenizer parity fixtures generated and compared, Android debug APK built and uploaded](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630).
+
+A separate release-provenance check found that prerelease tag `nocap-ai-debug-159` points to main base SHA `f856986d71dbca97a84fcb7c187a29cba86866f5`, while the APK was built from feature SHA `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`. Do not distribute that release asset as a commit-matched build. The run-bound Actions artifact remains available at https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630/artifacts/16295020214 (debug APK ZIP artifact, expires 2026-12-16).
+
+Fixed release creation in commit `0001eff5686d4db13eee54d9663fdc055cff1b19` by upgrading to `softprops/action-gh-release@v3` and setting `target_commitish: ${{ github.sha }}`. The first run #169 attempt hit Maven Central HTTP 429 for `javawriter:2.5.0` and `asm:9.1` during Android Gradle dependency resolution. Retry attempt 2 is in progress; the new release tag must be checked against the tested SHA before sharing. This build issue is external dependency throttling, not a new Flutter analysis/test regression.
