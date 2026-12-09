@@ -169,13 +169,21 @@ class _HomePageState extends State<HomePage> {
             const Icon(Icons.error_outline, size: 64, color: Colors.red),
             const SizedBox(height: 16),
             const Text(
-              'Failed to initialize classifier',
+              'Verified detection model unavailable',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'This build does not contain a validated scam-classification model. '
+              'The ONNX benchmark feature extractor cannot produce scam, suspicious, or safe verdicts. '
+              'Nocap will not guess or present benchmark output as a detection result.',
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               _initError!,
-              style: const TextStyle(color: Colors.red),
+              style: const TextStyle(color: Colors.grey, fontSize: 11),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
