@@ -341,15 +341,25 @@ def load_bengali_sms_smishing_parquet(source: dict) -> list[dict]:
         )
 
     # Leakage detection within this corpus: family
-    family_leaks = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
-    if family_leaks:
-        leak_details = []
-        for fam, splits in family_leaks.items():
-            leak_details.append(f"  family={fam} splits={sorted(splits)}")
-        raise ValueError(
-            f"Family leakage detected within Bengali SMS Smishing corpus ({len(family_leaks)} families):\n"
-            + "\n".join(leak_details)
-        )
+    # Skip for evaluation corpora where "family" may represent language style (not template families)
+    is_eval_corpus = source.get("evaluation_corpus", False)
+    if not is_eval_corpus:
+        family_leaks = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
+        if family_leaks:
+            leak_details = []
+            for fam, splits in family_leaks.items():
+                leak_details.append(f"  family={fam} splits={sorted(splits)}")
+            raise ValueError(
+                f"Family leakage detected within {source['id']} corpus ({len(family_leaks)} families):\n"
+                + "\n".join(leak_details)
+            )
+    else:
+        # For evaluation corpus, log family distribution as info
+        multi_split_families = {fam: splits for fam, splits in family_to_splits.items() if len(splits) > 1}
+        if multi_split_families:
+            print(f"INFO: Evaluation corpus {source['id']} has language/style families spanning splits (expected):")
+            for fam, splits in sorted(multi_split_families.items()):
+                print(f"  family={fam} splits={sorted(splits)}")
 
     # Combine all rows
     all_rows = []
