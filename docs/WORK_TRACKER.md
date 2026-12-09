@@ -825,3 +825,14 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
 - **Data/training boundary:** No corpus was downloaded; no licence acknowledgement, training, tuning, model selection or final-test evaluation was performed.
 - **Git safety:** PR #2 remains draft and unmerged; `main` was not modified.
 - **Next action:** Fix and test the model/tokenizer inference contract so the feature-extraction benchmark cannot produce user-facing scam verdicts. Then address privacy/logging and training-evaluation workflow defects.
+
+
+### 2026-12-09 — Release tag provenance audit and corrective workflow
+
+- **Task:** Verify debug APK release provenance after successful P0 CI.
+- **Evidence:** Actions [run #159](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630) succeeded on tested code SHA `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`. Logs show 100 Hugging Face tokenizer parity cases generated, 52 Flutter tests passed, and `build/app/outputs/flutter-apk/app-debug.apk` built successfully. Artifact ID `16295020214` uploaded.
+- **Finding:** The prerelease tag `nocap-ai-debug-159` resolves to main base SHA `f856986d71dbca97a84fcb7c187a29cba86866f5`, although its APK was built from feature SHA `db7e8eb`. Treat that release as provenance-mismatched; do not distribute it as a verified build.
+- **Correction:** Updated `.github/workflows/build-apk.yml` in commit `0001eff5686d4db13eee54d9663fdc055cff1b19`: upgraded `softprops/action-gh-release` to v3 and set `target_commitish: ${{ github.sha }}`.
+- **Verification attempt:** Actions [run #169](https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899) attempt 1 failed only at `Build Debug APK` because Maven Central returned HTTP 429 for `com.squareup:javawriter:2.5.0` and `org.ow2.asm:asm:9.1`. A retry of that job (attempt 2) is in progress at Python dependency installation; its outcome and new tag SHA are NOT VERIFIED.
+- **Current Git state:** PR #2 remains open/draft/unmerged. Current feature branch head when this checkpoint was written: `e7d8dbd60d8ca1b5e8816f547819c89872cd1a48`. Main remains at `f856986d71dbca97a84fcb7c187a29cba86866f5`.
+- **Next action:** Verify the retry result. If the build and release succeed, confirm the new tag ref points exactly to run #169's tested SHA before sharing the release asset. If Maven 429 repeats, retain the successful run #159 Actions artifact link as the provenance-correct debug build, and leave release-tag verification open.
