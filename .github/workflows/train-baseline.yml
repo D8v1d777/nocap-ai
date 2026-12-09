@@ -1,0 +1,75 @@
+name: Train TF-IDF Baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Training corpus source ID'
+        required: true
+        default: 'scam_shield_sms'
+        type: choice
+        options:
+          - scam_shield_sms
+      accept_license:
+        description: 'Accept dataset license terms'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Python data/training dependencies
+      run: pip install -r requirements-data.txt
+
+    - name: Download training corpus
+      run: python scripts/data/download_datasets.py --source ${{ github.event.inputs.source }} --accept-license
+      env:
+        ACCEPT_LICENSE: ${{ github.event.inputs.accept_license }}
+
+    - name: Prepare training dataset
+      run: python scripts/data/prepare_dataset.py --source ${{ github.event.inputs.source }}
+
+    - name: Validate data acceptance gates (7 gates)
+      run: python scripts/data/validate_dataset.py --source ${{ github.event.inputs.source }}
+
+    - name: Train TF-IDF + Logistic Regression baseline
+      run: python scripts/training/train_tfidf_lr.py --source ${{ github.event.inputs.source }} --max-features 10000 --ngram-max 2
+
+    - name: Evaluate on validation split
+      run: python scripts/training/evaluate_tfidf_lr.py --source ${{ github.event.inputs.source }} --split validation
+
+    - name: Upload model artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-model
+        path: .training-data/models/tfidf_lr/
+        retention-days: 30
+
+    - name: Upload evaluation report
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-evaluation
+        path: .training-data/models/tfidf_lr/evaluation_*.json
+        retention-days: 30
+
+    - name: Upload provenance
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-provenance
+        path: .training-data/models/tfidf_lr/*provenance*.json
+        retention-days: 30
