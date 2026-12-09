@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,9 @@ void main() {
       expect(result.inputIds.last, 3);
     });
 
-    test('matches Hugging Face-generated multilingual reference fixtures', () async {
+    test(
+      'matches Hugging Face-generated multilingual reference fixtures',
+      () async {
       final fixtureText = await rootBundle.loadString(
         'assets/tokenizer/tokenizer_parity_fixtures.json',
       );
@@ -90,7 +93,11 @@ void main() {
           reason: 'Attention mask differs from Hugging Face reference for: $text',
         );
       }
-    });
+      },
+      skip: !File('assets/tokenizer/tokenizer_parity_fixtures.json').existsSync()
+          ? 'Run scripts/make_model.py to generate the pinned tokenizer parity fixture.'
+          : false,
+    );
   });
 
   group('Classifier model contract', () {
