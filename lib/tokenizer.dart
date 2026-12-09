@@ -92,9 +92,15 @@ class BPETokenizer {
   /// Construct from a token-to-ID map, primarily for deterministic tests.
   factory BPETokenizer.fromMaps({
     required Map<String, int> vocab,
+    List<List<String>>? merges,
     int maxLength = 512,
     bool doLowerCase = false,
   }) {
+    // The optional parameter preserves source compatibility with the former
+    // byte-BPE constructor. Merge tables are intentionally not used by WordPiece.
+    if (merges != null) {
+      // Intentionally ignored: DistilBERT multilingual uses WordPiece.
+    }
     return BPETokenizer._(
       vocab: vocab,
       maxLength: maxLength,
