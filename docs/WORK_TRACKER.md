@@ -1,7 +1,7 @@
 # Nocap AI — Durable Work Tracker
 
 **Last updated:** 2026-12-09  
-**Status:** P0 inference/tokenizer safety gate active; background-protection design researched; product is NOT READY  
+**Status:** P0 inference/tokenizer safety gate passed CI; Nocap Guard design researched; production classifier and native background service remain unimplemented; product is NOT READY  
 **Canonical repository state:** GitHub branch and commit history  
 **Canonical continuity file:** This document
 
@@ -85,16 +85,20 @@ Run #36 completed all listed steps: five Python data-pipeline tests, Java/Flutte
 
 - Run [#154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266), tested `0aedae3`, failed Flutter analysis because `fromVocabText` was called without the class qualifier. Corrected in commit `1dd30ab23140f7adaec75b15fa4d79ce9941a16d`.
 - Run [#157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969), tested `1dd30ab`: Dart analysis passed. Test step had 51 passing and one failure because the asset parity test did not initialize `TestWidgetsFlutterBinding`. This was a test harness setup issue, not a tokenizer mismatch. Fixed in `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
-- Run [#159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), triggered by the binding fix at `db7e8eb`, has completed model export, metadata verification, `flutter analyze` and `flutter test` successfully. The Android `Build Debug APK` step is still in progress; the overall run conclusion and APK build are NOT VERIFIED yet.
-- The previous APK build run #126 failed because Maven Central returned HTTP 429 for Gradle artifacts; a successful APK build remains required.
+- Run [#159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), tested executable-code SHA `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`, completed successfully. Model export generated 100 Hugging Face parity fixtures; Flutter analysis passed; **52 Flutter tests passed**, including the upstream token-ID and attention-mask parity comparison; Android debug APK build succeeded; artifact upload succeeded.
+- The CI artifact `debug-apk` is a ZIP of 247,884,828 bytes (artifact ID `16295020214`, retained until 2026-12-16). The APK was also uploaded as a prerelease asset, but its tag `nocap-ai-debug-159` points to main's base SHA `f856986d71dbca97a84fcb7c187a29cba86866f5`, not the tested feature commit. Do not distribute that release as a provenance-correct build.
+- Corrected `.github/workflows/build-apk.yml` in commit `0001eff5686d4db13eee54d9663fdc055cff1b19` to use `softprops/action-gh-release@v3` and set `target_commitish: ${{ github.sha }}`. CI run [#169 / 48323250899](https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899) is in progress to verify the corrected release-tag provenance. The original #159 APK build itself passed.
+- Historical note: run #126 failed because Maven Central returned HTTP 429; the later #159 build completed successfully.
 
-### Remaining P0 acceptance criteria
+### P0 acceptance criteria
 
-1. Latest Flutter test run must execute the upstream Hugging Face parity test (not skip) and pass all fixtures.
-2. Verify benchmark artifact rejection and model/vocabulary digest mismatch behavior.
-3. Re-run Android debug APK build; distinguish dependency rate limits from source failures.
-4. Keep real classifier unavailable until an actual trained three-class model and matching artifacts are produced and validated.
-5. Record exact CI results and live head SHA before marking P0 complete.
+1. **Passed:** generated upstream Hugging Face token-ID and attention-mask parity fixtures (100 cases); Flutter analysis passed.
+2. **Passed:** strict metadata tests reject feature-extraction artifacts, wrong output shape/label order and invalid digests; 52 Flutter tests passed.
+3. **Passed:** Android debug APK built and CI artifact upload completed on #159.
+4. **Ongoing product dependency:** keep real classifier unavailable until an actual trained three-class model and matching artifacts are produced and validated.
+5. **Release provenance:** corrected tag target in workflow; run #169 must pass and its tag SHA must be checked before sharing its release asset.
+
+P0 tokenizer/inference safety gate is **CI-verified on SHA `db7e8eb`**. The app is still NOT a functioning scam classifier because no trained classifier exists.
 
 ### Authorization boundary
 
