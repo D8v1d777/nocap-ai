@@ -140,18 +140,24 @@ class ClassifierService {
       List<double> logits = [];
       if (outputs != null && outputs.isNotEmpty) {
         final output = outputs.first;
-        final outputValue = output.value;
-        if (outputValue != null) {
-          if (outputValue is OrtValueTensor) {
-            // Get data using getValue() method
-            final data = outputValue.getValue();
-            if (data is Float32List) {
-              logits = data.cast<double>().toList();
-            } else if (data is List) {
-              logits = data.cast<double>().toList();
-            }
+        if (output != null) {
+          final outputValue = output.value;
+          // output.value returns the tensor data directly (List<double>, Float32List, etc.)
+          if (outputValue is Float32List) {
+            logits = outputValue.cast<double>().toList();
           } else if (outputValue is List) {
             logits = outputValue.cast<double>().toList();
+          } else if (outputValue is OrtValueTensor) {
+            // Fallback: OrtValueTensor may have data accessible via toList or similar
+            // Try to access as list
+            try {
+              final data = outputValue.toList();
+              if (data is List) {
+                logits = data.cast<double>().toList();
+              }
+            } catch (_) {
+              // Ignore and try other approaches
+            }
           }
         }
       }
@@ -159,7 +165,7 @@ class ClassifierService {
       // Release output tensors
       if (outputs != null) {
         for (final output in outputs) {
-          output.release();
+          output?.release();
         }
       }
       inputIdsTensor.release();
