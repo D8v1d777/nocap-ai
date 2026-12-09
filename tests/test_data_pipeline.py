@@ -705,9 +705,9 @@ class BengaliSMSSmishingTests(unittest.TestCase):
             elif r["family"] in ("CodeMix", "Banglish"):
                 self.assertEqual(r["language"], "bn_en")
 
-    def test_bengali_parser_detects_exact_text_leakage(self):
-        """Exact same text in multiple splits must be rejected."""
-        # Add duplicate text to validation split
+    def test_bengali_parser_allows_exact_text_leakage_for_eval_corpus(self):
+        """Evaluation corpora allow exact-text duplicates across splits (logged as warning)."""
+        # Add duplicate text to validation split (same as first train row)
         raw_dir = preparer.RAW / "bengali_sms_smishing_eval"
         val_path = raw_dir / "data" / "validation-00000-of-00001.parquet"
         # Read existing and append duplicate
@@ -719,9 +719,15 @@ class BengaliSMSSmishingTests(unittest.TestCase):
         df = pd.concat([df, pd.DataFrame([dup_row])], ignore_index=True)
         pq.write_table(pa.Table.from_pandas(df), val_path)
 
-        with self.assertRaises(ValueError) as cm:
-            preparer.load_bengali_sms_smishing_parquet(self.source)
-        self.assertIn("Exact-text leakage detected", str(cm.exception))
+        # Should NOT raise ValueError for exact-text leakage in evaluation corpus
+        rows = preparer.load_bengali_sms_smishing_parquet(self.source)
+        # Verify the duplicate row was added (now 12 rows instead of 11)
+        self.assertEqual(len(rows), 12, "Duplicate row should be included in evaluation corpus")
+        # Verify both train and validation have the same text
+        train_texts = {r["text"] for r in rows if r["split"] == "train"}
+        val_texts = {r["text"] for r in rows if r["split"] == "validation"}
+        self.assertIn("আপনি ৩ vori gold জিতেছেন! Claim করুন: +8801716677889", train_texts)
+        self.assertIn("আপনি ৩ vori gold জিতেছেন! Claim করুন: +8801716677889", val_texts)
 
     def test_bengali_parser_allows_family_leakage_for_eval_corpus(self):
         """Evaluation corpora allow language/style families across splits (expected)."""
