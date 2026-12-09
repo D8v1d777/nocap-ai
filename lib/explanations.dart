@@ -375,12 +375,13 @@ class SignalDetector {
   static bool _hasUPIPattern(String text) {
     final patterns = [
       RegExp(r'upi\s*[:\-]?\s*\w+@\w+'),
-      RegExp(r'approve\s+payment'),
+      RegExp(r'approve\s+.*payment'),
       RegExp(r'collect\s+money'),
       RegExp(r'pay\s+now'),
       RegExp(r'send\s+money'),
       RegExp(r'upi\s+id'),
       RegExp(r'vpa\s*[:\-]?\s*\w+'),
+      RegExp(r'upi\s+payment'),
     ];
     return patterns.any((p) => p.hasMatch(text));
   }
