@@ -151,15 +151,16 @@ jobs:
             raise SystemExit(f"Missing Android manifest: {manifest}")
 
         content = manifest.read_text(encoding="utf-8")
+        # Match any android:label value and replace with Nocap AI
         updated, replacements = re.subn(
-            r'android:label="scam_detector"',
+            r'android:label="[^"]*"',
             'android:label="Nocap AI"',
             content,
         )
         if replacements != 1:
             raise SystemExit(
-                "Expected exactly one generated app label 'scam_detector'; "
-                f"found {replacements}. Refusing an ambiguous edit."
+                f"Expected exactly one android:label attribute; found {replacements}. "
+                f"Content snippet: {content[:500]}"
             )
 
         manifest.write_text(updated, encoding="utf-8")
@@ -180,15 +181,16 @@ jobs:
             raise SystemExit(f"Missing generated Android Gradle file: {gradle_file}")
 
         content = gradle_file.read_text(encoding="utf-8")
+        # Match various minSdkVersion patterns and replace with 21
         updated, replacements = re.subn(
-            r"(?m)^(\s*)minSdkVersion\s+flutter\.minSdkVersion\s*$",
+            r"(?m)^(\s*)minSdkVersion\s+.*$",
             r"\g<1>minSdkVersion 21",
             content,
         )
         if replacements != 1:
             raise SystemExit(
-                "Expected exactly one generated 'minSdkVersion flutter.minSdkVersion' "
-                f"entry; found {replacements}. Refusing an ambiguous edit."
+                f"Expected exactly one minSdkVersion line; found {replacements}. "
+                f"Content snippet: {content[:500]}"
             )
 
         gradle_file.write_text(updated, encoding="utf-8")
