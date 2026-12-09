@@ -85,7 +85,7 @@ Run #36 completed all listed steps: five Python data-pipeline tests, Java/Flutte
 
 - Run [#154 / 48319935266](https://github.com/D8v1d777/nocap-ai/actions/runs/48319935266), tested `0aedae3`, failed Flutter analysis because `fromVocabText` was called without the class qualifier. Corrected in commit `1dd30ab23140f7adaec75b15fa4d79ce9941a16d`.
 - Run [#157 / 48320984969](https://github.com/D8v1d777/nocap-ai/actions/runs/48320984969), tested `1dd30ab`: Dart analysis passed. Test step had 51 passing and one failure because the asset parity test did not initialize `TestWidgetsFlutterBinding`. This was a test harness setup issue, not a tokenizer mismatch. Fixed in `db7e8ebdffb8addd7aeb894b353a41bad8c6adde`.
-- Run [#159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), triggered by the binding fix, is in progress. Do not infer its result.
+- Run [#159 / 48321776630](https://github.com/D8v1d777/nocap-ai/actions/runs/48321776630), triggered by the binding fix at `db7e8eb`, has completed model export, metadata verification, `flutter analyze` and `flutter test` successfully. The Android `Build Debug APK` step is still in progress; the overall run conclusion and APK build are NOT VERIFIED yet.
 - The previous APK build run #126 failed because Maven Central returned HTTP 429 for Gradle artifacts; a successful APK build remains required.
 
 ### Remaining P0 acceptance criteria
