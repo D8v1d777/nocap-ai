@@ -782,7 +782,7 @@ class BengaliSMSSmishingTests(unittest.TestCase):
         jsonl_path = validator.PROCESSED / "scam_shield_sms.jsonl"
         jsonl_path.parent.mkdir(parents=True, exist_ok=True)
         with jsonl_path.open("w", encoding="utf-8") as f:
-            f.write('{"group_id": "a" * 64, "family": "fam1"}\n')
+            f.write(json.dumps({"group_id": "a" * 64, "family": "fam1"}) + "\n")
 
         # Process Bengali data (no overlap)
         rows = preparer.load_bengali_sms_smishing_parquet(self.source)
