@@ -836,3 +836,78 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
 - **Verification attempt:** Actions [run #169](https://github.com/D8v1d777/nocap-ai/actions/runs/48323250899) attempt 1 failed only at `Build Debug APK` because Maven Central returned HTTP 429 for `com.squareup:javawriter:2.5.0` and `org.ow2.asm:asm:9.1`. A retry of that job (attempt 2) is in progress at Python dependency installation; its outcome and new tag SHA are NOT VERIFIED.
 - **Current Git state:** PR #2 remains open/draft/unmerged. Current feature branch head when this checkpoint was written: `e7d8dbd60d8ca1b5e8816f547819c89872cd1a48`. Main remains at `f856986d71dbca97a84fcb7c187a29cba86866f5`.
 - **Next action:** Verify the retry result. If the build and release succeed, confirm the new tag ref points exactly to run #169's tested SHA before sharing the release asset. If Maven 429 repeats, retain the successful run #159 Actions artifact link as the provenance-correct debug build, and leave release-tag verification open.
+
+
+### 2026-12-10 — G1 Notification Listener Implementation Started
+
+- **Task:** GUARD-NOTIFICATION-SHADOW Task 1 — Implement opt-in Android NotificationListenerService (observation-only)
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files created:**
+  - `android/app/src/main/AndroidManifest.xml` — Manifest with NotificationListenerService declaration and BIND_NOTIFICATION_LISTENER_SERVICE permission
+  - `android/app/src/main/kotlin/com/nocap/ai/MainActivity.kt` — Flutter Activity with MethodChannel for notification access status, settings deep-link, and source app discovery
+  - `android/app/src/main/kotlin/com/nocap/ai/NocapNotificationListenerService.kt` — Native NotificationListenerService with deduplication, redacted content handling, package filtering, and Flutter callback
+  - `android/build.gradle`, `android/app/build.gradle`, `android/settings.gradle`, `android/gradle.properties` — Gradle build configuration for Android module
+  - `lib/notification_listener.dart` — Flutter integration: NotificationEvent, SourceApp, NotificationListenerService singleton, MethodChannel bridge, ProtectionPolicy integration, domain detection, signal detection
+  - `lib/notification_settings_page.dart` — Settings UI: notification access status, settings deep-link, source app selection with switches, privacy/behavior explanations, limitations disclosure
+  - `lib/main.dart` — Added notification settings access via app bar icon, initialization of notification listener service
+- **Implementation details:**
+  - Opt-in NotificationListenerService (event-driven, not 15-min polling per research)
+  - User must explicitly enable notification access in Android settings
+  - Source app selection UI with messaging app filtering
+  - Deduplication (2-second window), redacted/hidden content detection, group summary handling
+  - Observation-only: never cancels, dismisses, or modifies source notifications
+  - Protected categories (bank, OTP, government, insurance, utilities, healthcare) preserved with warnings
+  - No network access, no sensitive logging, classifier not loaded in background
+  - ProtectionPolicy integration for assessment with review-required abstention when classifier unavailable
+  - Domain detection (bank/payment, auth/OTP, insurance, government, utilities, healthcare, delivery/commerce)
+  - Signal detection (12 patterns: suspicious URLs, urgency, verification/KYC, OTP sharing, threats, prizes, account freeze, remote access, OTP patterns)
+- **Verification:**
+  - `git diff --check` — no whitespace errors
+  - Python data pipeline tests: 62 passed (15 skipped due to pyarrow)
+  - All existing Dart files compile without syntax errors (manual inspection)
+- **CI requirements for completion:**
+  - Flutter analyze pass
+  - Flutter tests pass (including new notification listener tests)
+  - Android debug APK build success
+  - Manifest test: listener declared, no SMS/INTERNET permissions
+- **Next action:** Add Kotlin unit tests for notification extraction/normalization, redacted content, duplicate handling, source app allowlist, critical categories, classifier-unavailable abstention. Add Flutter widget tests for settings page. Verify CI build passes.
+
+
+### 2026-12-10 — G1 Notification Listener Tests Added
+
+- **Task:** Add unit tests for notification listener (Kotlin + Flutter)
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files created:**
+  - `android/app/src/test/kotlin/com/nocap/ai/NocapNotificationListenerServiceTest.kt` — Kotlin unit tests covering:
+    - Notification text extraction and normalization (buildTextContent)
+    - Redacted/hidden content detection (isContentRedacted)
+    - JSON package list parsing (parseJsonArray)
+    - Enabled package allowlist filtering (setEnabledPackages)
+    - Self-package exclusion (com.nocap.ai)
+    - Deduplication logic (2-second window)
+    - Group summary and ongoing notification handling
+    - Category extraction from notifications
+  - `test/notification_settings_test.dart` — Flutter widget tests covering:
+    - Loading state rendering
+    - Disabled/enabled status card display
+    - "What Nocap Monitors" card content verification
+    - Source app selection with available apps (SwitchListTile interactions)
+    - Empty state when no messaging apps found
+    - Disabled switches when notification access not enabled
+    - Privacy & Behavior card with all privacy guarantees
+    - Limitations card with all documented limitations
+    - Info dialog interaction
+    - Notification settings deep-link button
+    - Package enable/disable via switch toggles
+    - Listener disposal on widget removal
+    - NotificationEvent/SourceApp serialization (fromMap/toJson)
+    - NotificationAccessStatus enum values
+- **Files modified:**
+  - `pubspec.yaml` — Added mockito ^5.4.0 and build_runner ^2.4.0 to dev_dependencies
+  - `android/app/build.gradle` — Added test dependencies (JUnit, Mockito, Robolectric) and test source set
+  - `.github/workflows/build-apk.yml` — Added mockito generation step and Android unit test step
+- **Verification:**
+  - `git diff --check` — no whitespace errors
+  - All new test files created and structured correctly
+  - CI workflow updated to run both Flutter and Android unit tests
+- **Next action:** Push to origin/fix/benchmark-integrity-disclosure and verify CI build passes (Flutter analyze, Flutter tests, Android unit tests, debug APK build).

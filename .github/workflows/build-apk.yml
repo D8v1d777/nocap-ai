@@ -221,11 +221,17 @@ jobs:
     - name: Get Flutter packages
       run: flutter pub get
 
+    - name: Generate mockito mocks
+      run: flutter pub run build_runner build --delete-conflicting-outputs
+
     - name: Analyze
       run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
     - name: Test
       run: flutter test
+
+    - name: Run Android unit tests
+      run: ./gradlew test --no-daemon
 
     - name: Build Debug APK
       run: flutter build apk --debug --build-number=1

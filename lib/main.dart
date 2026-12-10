@@ -6,6 +6,8 @@ import 'classifier_service.dart';
 import 'calibration.dart';
 import 'verdict_page.dart';
 import 'privacy.dart';
+import 'notification_settings_page.dart';
+import 'notification_listener.dart';
 
 void main() => runApp(const NocapApp());
 
@@ -50,6 +52,20 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _initializeClassifier();
     _checkShareIntent();
+    _initializeNotificationListener();
+  }
+
+  Future<void> _initializeNotificationListener() async {
+    // Initialize notification listener service in background
+    // This is opt-in, so we just prepare the service
+    try {
+      final listener = NotificationListenerService();
+      await listener.initialize();
+      // Don't keep reference - service manages its own lifecycle
+    } catch (e) {
+      // Notification listener not available on this platform
+      SecureLogger.logError(e, StackTrace.current, context: 'notification_listener_init');
+    }
   }
 
   Future<void> _initializeClassifier() async {
@@ -144,6 +160,14 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text('Nocap AI'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_active),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const NotificationSettingsPage()),
+            ),
+            tooltip: 'Notification Protection',
+          ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             onPressed: _showInfoDialog,
