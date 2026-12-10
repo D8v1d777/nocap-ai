@@ -151,15 +151,15 @@ jobs:
             raise SystemExit(f"Missing Android manifest: {manifest}")
 
         content = manifest.read_text(encoding="utf-8")
-        # Match any android:label value and replace with Nocap AI
+        # Match android:label on the <application element only (not service labels)
         updated, replacements = re.subn(
-            r'android:label="[^"]*"',
-            'android:label="Nocap AI"',
+            r'(<application\s[^>]*android:label=")[^"]*(")',
+            r'\1Nocap AI\2',
             content,
         )
         if replacements != 1:
             raise SystemExit(
-                f"Expected exactly one android:label attribute; found {replacements}. "
+                f"Expected exactly one application android:label attribute; found {replacements}. "
                 f"Content snippet: {content[:500]}"
             )
 
