@@ -111,28 +111,32 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   Widget _buildContent() {
-    return ListView(
+    final children = [
+      // Status Card
+      _buildStatusCard(),
+      const SizedBox(height: 24),
+
+      // What Nocap monitors
+      _buildWhatWeMonitorCard(),
+      const SizedBox(height: 24),
+
+      // Source App Selection
+      _buildSourceAppSelection(),
+      const SizedBox(height: 24),
+
+      // Privacy & Behavior
+      _buildPrivacyCard(),
+      const SizedBox(height: 24),
+
+      // Limitations
+      _buildLimitationsCard(),
+    ];
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      children: [
-        // Status Card
-        _buildStatusCard(),
-        const SizedBox(height: 24),
-
-        // What Nocap monitors
-        _buildWhatWeMonitorCard(),
-        const SizedBox(height: 24),
-
-        // Source App Selection
-        _buildSourceAppSelection(),
-        const SizedBox(height: 24),
-
-        // Privacy & Behavior
-        _buildPrivacyCard(),
-        const SizedBox(height: 24),
-
-        // Limitations
-        _buildLimitationsCard(),
-      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
@@ -286,7 +290,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                 const SizedBox(width: 8),
                 if (_currentStatus != NotificationAccessStatus.enabled)
                   Chip(
-                    label: const Text('Enable access first'),
+                    label: const Text('Enable notification access first'),
                     backgroundColor: Colors.orange.withOpacity(0.1),
                     labelStyle: const TextStyle(fontSize: 11, color: Colors.orange),
                   ),

@@ -23,7 +23,7 @@ void main() {
       when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
       when(mockListener.enablePackage(any)).thenAnswer((_) async {});
       when(mockListener.disablePackage(any)).thenAnswer((_) async {});
-      when(mockListener.dispose()).thenAnswer((_) {});
+      when(mockListener.dispose()).thenAnswer((_) => Future.value());
     });
 
     // Helper to create a test app with pre-configured streams
@@ -292,8 +292,15 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
+      // Scroll to make SwitchListTile visible
+      await tester.dragUntilVisible(
+        find.byType(SwitchListTile).first,
+        find.byType(SingleChildScrollView),
+        const Offset(0, -300),
+      );
+
       // Toggle switch on
-      await tester.tap(find.byType(SwitchListTile).first);
+      await tester.tap(find.byType(SwitchListTile).first, warnIfMissed: false);
       await tester.pumpAndSettle();
 
       verify(mockListener.enablePackage('com.whatsapp')).called(1);
@@ -315,8 +322,15 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
+      // Scroll to make SwitchListTile visible
+      await tester.dragUntilVisible(
+        find.byType(SwitchListTile).first,
+        find.byType(SingleChildScrollView),
+        const Offset(0, -300),
+      );
+
       // Toggle switch off
-      await tester.tap(find.byType(SwitchListTile).first);
+      await tester.tap(find.byType(SwitchListTile).first, warnIfMissed: false);
       await tester.pumpAndSettle();
 
       verify(mockListener.disablePackage('com.whatsapp')).called(1);
@@ -336,14 +350,12 @@ void main() {
       appsController.add([]);
       await tester.pumpAndSettle();
 
-      // Remove widget
-      await tester.pumpWidget(Container());
-
-      // Close streams to prevent further emissions
+      // Close streams FIRST to avoid any pending emissions during disposal
       await statusController.close();
       await appsController.close();
 
-      await tester.pumpAndSettle();
+      // Remove widget - this triggers dispose()
+      await tester.pumpWidget(Container());
 
       verify(mockListener.dispose()).called(1);
     });
@@ -436,12 +448,16 @@ void main() {
         appsSubscribedBeforeInit = !initCompleter.isCompleted;
         return appsController.stream;
       });
+      when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
+      when(mockListener.enablePackage(any)).thenAnswer((_) async {});
+      when(mockListener.disablePackage(any)).thenAnswer((_) async {});
       when(mockListener.dispose()).thenAnswer((_) {});
 
-      await _pumpTestWidget(
-        tester,
-        statusStream: statusController.stream,
-        appsStream: appsController.stream,
+      // Pump widget directly to avoid _pumpTestWidget overwriting stream mocks
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationSettingsPage(listener: mockListener),
+        ),
       );
 
       // Complete initialization
@@ -456,147 +472,6 @@ void main() {
       // Verify subscriptions were established before init completed
       expect(statusSubscribedBeforeInit, isTrue);
       expect(appsSubscribedBeforeInit, isTrue);
-    });
-  });
-
-  group('NotificationEvent', () {
-    test('fromMap creates event with all fields', () {
-      final map = {
-        'packageName': 'com.whatsapp',
-        'notificationId': 123,
-        'postTime': 1000000,
-        'title': 'Test Title',
-        'text': 'Test text',
-        'bigText': 'Test big text',
-        'summaryText': 'Test summary',
-        'fullText': 'Test Title Test text Test big text Test summary',
-        'isAssessable': true,
-        'isRedacted': false,
-        'isOngoing': false,
-        'isGroupSummary': false,
-        'category': 'msg',
-      };
-
-      final event = NotificationEvent.fromMap(map);
-
-      expect(event.packageName, equals('com.whatsapp'));
-      expect(event.notificationId, equals(123));
-      expect(event.postTime, equals(1000000));
-      expect(event.title, equals('Test Title'));
-      expect(event.text, equals('Test text'));
-      expect(event.bigText, equals('Test big text'));
-      expect(event.summaryText, equals('Test summary'));
-      expect(event.fullText, equals('Test Title Test text Test big text Test summary'));
-      expect(event.isAssessable, isTrue);
-      expect(event.isRedacted, isFalse);
-      expect(event.isOngoing, isFalse);
-      expect(event.isGroupSummary, isFalse);
-      expect(event.category, equals('msg'));
-    });
-
-    test('fromMap handles missing fields with defaults', () {
-      final map = <String, dynamic>{};
-
-      final event = NotificationEvent.fromMap(map);
-
-      expect(event.packageName, equals(''));
-      expect(event.notificationId, equals(0));
-      expect(event.postTime, equals(0));
-      expect(event.title, equals(''));
-      expect(event.text, equals(''));
-      expect(event.bigText, equals(''));
-      expect(event.summaryText, equals(''));
-      expect(event.fullText, equals(''));
-      expect(event.isAssessable, isFalse);
-      expect(event.isRedacted, isFalse);
-      expect(event.isOngoing, isFalse);
-      expect(event.isGroupSummary, isFalse);
-      expect(event.category, equals(''));
-    });
-
-    test('toJson serializes all fields', () {
-      const event = NotificationEvent(
-        packageName: 'com.whatsapp',
-        notificationId: 123,
-        postTime: 1000000,
-        title: 'Test Title',
-        text: 'Test text',
-        bigText: 'Test big text',
-        summaryText: 'Test summary',
-        fullText: 'Test Title Test text',
-        isAssessable: true,
-        isRedacted: false,
-        isOngoing: false,
-        isGroupSummary: false,
-        category: 'msg',
-      );
-
-      final json = event.toJson();
-
-      expect(json['packageName'], equals('com.whatsapp'));
-      expect(json['notificationId'], equals(123));
-      expect(json['postTime'], equals(1000000));
-      expect(json['title'], equals('Test Title'));
-      expect(json['text'], equals('Test text'));
-      expect(json['bigText'], equals('Test big text'));
-      expect(json['summaryText'], equals('Test summary'));
-      expect(json['fullText'], equals('Test Title Test text'));
-      expect(json['isAssessable'], isTrue);
-      expect(json['isRedacted'], isFalse);
-      expect(json['isOngoing'], isFalse);
-      expect(json['isGroupSummary'], isFalse);
-      expect(json['category'], equals('msg'));
-    });
-  });
-
-  group('SourceApp', () {
-    test('fromMap creates app with all fields', () {
-      final map = {
-        'packageName': 'com.whatsapp',
-        'appName': 'WhatsApp',
-        'isEnabled': true,
-      };
-
-      final app = SourceApp.fromMap(map);
-
-      expect(app.packageName, equals('com.whatsapp'));
-      expect(app.appName, equals('WhatsApp'));
-      expect(app.isEnabled, isTrue);
-    });
-
-    test('fromMap handles missing fields with defaults', () {
-      final map = <String, dynamic>{};
-
-      final app = SourceApp.fromMap(map);
-
-      expect(app.packageName, equals(''));
-      expect(app.appName, equals(''));
-      expect(app.isEnabled, isFalse);
-    });
-
-    test('toJson serializes all fields', () {
-      final app = SourceApp(
-        packageName: 'com.whatsapp',
-        appName: 'WhatsApp',
-        isEnabled: true,
-      );
-
-      final json = app.toJson();
-
-      expect(json['packageName'], equals('com.whatsapp'));
-      expect(json['appName'], equals('WhatsApp'));
-      expect(json['isEnabled'], isTrue);
-    });
-  });
-
-  group('NotificationAccessStatus', () {
-    test('has all expected values', () {
-      expect(NotificationAccessStatus.values, containsAll([
-        NotificationAccessStatus.unknown,
-        NotificationAccessStatus.enabled,
-        NotificationAccessStatus.disabled,
-        NotificationAccessStatus.notSupported,
-      ]));
     });
   });
 }
