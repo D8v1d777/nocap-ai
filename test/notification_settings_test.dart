@@ -448,6 +448,11 @@ void main() {
       initCompleter.complete();
       await tester.pumpAndSettle();
 
+      // Clean up to avoid guarded function conflicts with subsequent tests
+      await statusController.close();
+      await appsController.close();
+      await tester.pump();
+
       // Verify subscriptions were established before init completed
       expect(statusSubscribedBeforeInit, isTrue);
       expect(appsSubscribedBeforeInit, isTrue);
