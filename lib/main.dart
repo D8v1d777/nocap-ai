@@ -164,7 +164,7 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.notifications_active),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const NotificationSettingsPage()),
+              MaterialPageRoute(builder: (context) => NotificationSettingsPage()),
             ),
             tooltip: 'Notification Protection',
           ),

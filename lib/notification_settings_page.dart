@@ -14,10 +14,10 @@ import 'notification_listener.dart';
 class NotificationSettingsPage extends StatefulWidget {
   const NotificationSettingsPage({
     super.key,
-    NotificationListenerService? listener,
-  }) : _listener = listener ?? NotificationListenerService();
+    this.listener,
+  });
 
-  final NotificationListenerService _listener;
+  final NotificationListenerService? listener;
 
   @override
   State<NotificationSettingsPage> createState() => _NotificationSettingsPageState();
@@ -37,7 +37,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   @override
   void initState() {
     super.initState();
-    _listener = widget._listener;
+    _listener = widget.listener ?? NotificationListenerService();
     _initialize();
   }
 
