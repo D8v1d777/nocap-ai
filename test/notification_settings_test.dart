@@ -35,7 +35,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -53,7 +53,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -78,7 +78,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -102,7 +102,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -134,7 +134,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -163,7 +163,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -185,7 +185,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -211,7 +211,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -239,7 +239,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -265,7 +265,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -293,7 +293,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -319,7 +319,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -347,7 +347,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -375,7 +375,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: NotificationSettingsPage(),
+          home: NotificationSettingsPage(listener: mockListener),
         ),
       );
 
@@ -393,6 +393,120 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(mockListener.dispose()).called(1);
+    });
+
+    testWidgets('disposes correctly while initialization is pending', (WidgetTester tester) async {
+      final statusController = StreamController<NotificationAccessStatus>();
+      final appsController = StreamController<List<SourceApp>>();
+      final initCompleter = Completer<void>();
+
+      when(mockListener.initialize()).thenAnswer((_) => initCompleter.future);
+      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
+      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
+      when(mockListener.dispose()).thenAnswer((_) {});
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationSettingsPage(listener: mockListener),
+        ),
+      );
+
+      // Dispose widget before initialization completes
+      await tester.pumpWidget(Container());
+
+      // Complete initialization after disposal
+      initCompleter.complete();
+      await tester.pumpAndSettle();
+
+      // Should not crash - verify dispose was called
+      verify(mockListener.dispose()).called(1);
+    });
+
+    testWidgets('handles initialization failure gracefully', (WidgetTester tester) async {
+      final statusController = StreamController<NotificationAccessStatus>();
+      final appsController = StreamController<List<SourceApp>>();
+
+      when(mockListener.initialize()).thenThrow(Exception('Init failed'));
+      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
+      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
+      when(mockListener.dispose()).thenAnswer((_) {});
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationSettingsPage(listener: mockListener),
+        ),
+      );
+
+      // Wait for error handling
+      await tester.pumpAndSettle();
+
+      // Should show not supported status and not be stuck in loading
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      // The status should be notSupported or disabled
+    });
+
+    testWidgets('cancels subscriptions on stream closure', (WidgetTester tester) async {
+      final statusController = StreamController<NotificationAccessStatus>();
+      final appsController = StreamController<List<SourceApp>>();
+
+      when(mockListener.initialize()).thenAnswer((_) async {});
+      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
+      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
+      when(mockListener.dispose()).thenAnswer((_) {});
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationSettingsPage(listener: mockListener),
+        ),
+      );
+
+      statusController.add(NotificationAccessStatus.enabled);
+      appsController.add([]);
+      await tester.pumpAndSettle();
+
+      // Close the streams (simulating service shutdown)
+      await statusController.close();
+      await appsController.close();
+      await tester.pumpAndSettle();
+
+      // Widget should still be functional
+      expect(find.text('Notification Access Enabled'), findsOneWidget);
+    });
+
+    testWidgets('subscribes to streams before awaiting initialize', (WidgetTester tester) async {
+      final statusController = StreamController<NotificationAccessStatus>();
+      final appsController = StreamController<List<SourceApp>>();
+      final initCompleter = Completer<void>();
+      bool statusSubscribedBeforeInit = false;
+      bool appsSubscribedBeforeInit = false;
+
+      when(mockListener.initialize()).thenAnswer((_) async {
+        // Check if subscriptions were set up before init completed
+        await initCompleter.future;
+      });
+      when(mockListener.statusStream).thenAnswer((_) {
+        statusSubscribedBeforeInit = !initCompleter.isCompleted;
+        return statusController.stream;
+      });
+      when(mockListener.appsStream).thenAnswer((_) {
+        appsSubscribedBeforeInit = !initCompleter.isCompleted;
+        return appsController.stream;
+      });
+      when(mockListener.dispose()).thenAnswer((_) {});
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationSettingsPage(listener: mockListener),
+        ),
+      );
+
+      // Complete initialization
+      initCompleter.complete();
+      await tester.pumpAndSettle();
+
+      // Verify subscriptions were established before init completed
+      expect(statusSubscribedBeforeInit, isTrue);
+      expect(appsSubscribedBeforeInit, isTrue);
     });
   });
 

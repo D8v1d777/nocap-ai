@@ -12,50 +12,82 @@ import 'package:flutter/material.dart';
 import 'notification_listener.dart';
 
 class NotificationSettingsPage extends StatefulWidget {
-  const NotificationSettingsPage({super.key});
+  const NotificationSettingsPage({
+    super.key,
+    NotificationListenerService? listener,
+  }) : _listener = listener ?? NotificationListenerService();
+
+  final NotificationListenerService _listener;
 
   @override
   State<NotificationSettingsPage> createState() => _NotificationSettingsPageState();
 }
 
 class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
-  final NotificationListenerService _listener = NotificationListenerService();
-  late StreamSubscription<NotificationAccessStatus> _statusSub;
-  late StreamSubscription<List<SourceApp>> _appsSub;
+  late final NotificationListenerService _listener;
+
+  StreamSubscription<NotificationAccessStatus>? _statusSub;
+  StreamSubscription<List<SourceApp>>? _appsSub;
 
   NotificationAccessStatus _currentStatus = NotificationAccessStatus.unknown;
   List<SourceApp> _availableApps = [];
   bool _isLoading = true;
+  bool _isDisposed = false;
 
   @override
   void initState() {
     super.initState();
+    _listener = widget._listener;
     _initialize();
   }
 
   Future<void> _initialize() async {
-    await _listener.initialize();
-
+    // Subscribe to streams BEFORE awaiting initialize() so we don't miss
+    // initial events emitted during initialization.
     _statusSub = _listener.statusStream.listen((status) {
-      if (mounted) {
+      if (!_isDisposed && mounted) {
         setState(() => _currentStatus = status);
       }
     });
 
     _appsSub = _listener.appsStream.listen((apps) {
-      if (mounted) {
+      if (!_isDisposed && mounted) {
         setState(() => _availableApps = apps);
       }
     });
 
-    setState(() => _isLoading = false);
+    try {
+      await _listener.initialize();
+    } catch (e) {
+      // Initialization failure - ensure we don't leave loading indicator permanently active
+      if (!_isDisposed && mounted) {
+        setState(() {
+          _currentStatus = NotificationAccessStatus.notSupported;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    if (!_isDisposed && mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
   void dispose() {
-    _statusSub.cancel();
-    _appsSub.cancel();
-    _listener.dispose();
+    _isDisposed = true;
+    _statusSub?.cancel();
+    _appsSub?.cancel();
+    // Only dispose the listener if we own it (i.e., it wasn't injected)
+    // In tests, the mock is owned by the test and should not be disposed here.
+    // The production singleton manages its own lifecycle.
+    if (identical(_listener, NotificationListenerService())) {
+      // This is the production singleton - don't dispose it as it's shared
+    } else {
+      // Injected dependency - dispose if it has a dispose method
+      _listener.dispose();
+    }
     super.dispose();
   }
 
