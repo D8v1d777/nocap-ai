@@ -18,25 +18,38 @@ void main() {
 
     setUp(() {
       mockListener = MockNotificationListenerService();
-      // Set up default behaviors
+      // Set up default behaviors - but streams must be configured per-test BEFORE pumpWidget
       when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => const Stream<NotificationAccessStatus>.empty());
-      when(mockListener.appsStream).thenAnswer((_) => const Stream<List<SourceApp>>.empty());
       when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
       when(mockListener.enablePackage(any)).thenAnswer((_) async {});
       when(mockListener.disablePackage(any)).thenAnswer((_) async {});
       when(mockListener.dispose()).thenAnswer((_) {});
     });
 
-    testWidgets('renders loading state initially', (WidgetTester tester) async {
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => const Stream<NotificationAccessStatus>.empty());
-      when(mockListener.appsStream).thenAnswer((_) => const Stream<List<SourceApp>>.empty());
+    // Helper to create a test app with pre-configured streams
+    Future<void> _pumpTestWidget(
+      WidgetTester tester, {
+      required Stream<NotificationAccessStatus> statusStream,
+      required Stream<List<SourceApp>> appsStream,
+    }) async {
+      when(mockListener.statusStream).thenAnswer((_) => statusStream);
+      when(mockListener.appsStream).thenAnswer((_) => appsStream);
 
       await tester.pumpWidget(
         MaterialApp(
           home: NotificationSettingsPage(listener: mockListener),
         ),
+      );
+    }
+
+    testWidgets('renders loading state initially', (WidgetTester tester) async {
+      final statusController = StreamController<NotificationAccessStatus>();
+      final appsController = StreamController<List<SourceApp>>();
+
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -46,15 +59,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       // Emit disabled status
@@ -71,15 +79,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       // Emit enabled status
@@ -96,14 +99,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -126,16 +125,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.enablePackage(any)).thenAnswer((_) async {});
-      when(mockListener.disablePackage(any)).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -157,14 +150,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -179,14 +168,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.disabled);
@@ -205,14 +190,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -233,14 +214,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -259,14 +236,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -286,15 +259,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.openNotificationSettings()).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.disabled);
@@ -312,15 +280,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.enablePackage('com.whatsapp')).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -340,15 +303,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.disablePackage('com.whatsapp')).thenAnswer((_) async {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -368,15 +326,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.dispose()).thenAnswer((_) {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -401,14 +354,12 @@ void main() {
       final initCompleter = Completer<void>();
 
       when(mockListener.initialize()).thenAnswer((_) => initCompleter.future);
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
       when(mockListener.dispose()).thenAnswer((_) {});
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       // Dispose widget before initialization completes
@@ -416,7 +367,7 @@ void main() {
 
       // Complete initialization after disposal
       initCompleter.complete();
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       // Should not crash - verify dispose was called
       verify(mockListener.dispose()).called(1);
@@ -427,14 +378,12 @@ void main() {
       final appsController = StreamController<List<SourceApp>>();
 
       when(mockListener.initialize()).thenThrow(Exception('Init failed'));
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
       when(mockListener.dispose()).thenAnswer((_) {});
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       // Wait for error handling
@@ -449,15 +398,10 @@ void main() {
       final statusController = StreamController<NotificationAccessStatus>();
       final appsController = StreamController<List<SourceApp>>();
 
-      when(mockListener.initialize()).thenAnswer((_) async {});
-      when(mockListener.statusStream).thenAnswer((_) => statusController.stream);
-      when(mockListener.appsStream).thenAnswer((_) => appsController.stream);
-      when(mockListener.dispose()).thenAnswer((_) {});
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       statusController.add(NotificationAccessStatus.enabled);
@@ -494,10 +438,10 @@ void main() {
       });
       when(mockListener.dispose()).thenAnswer((_) {});
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationSettingsPage(listener: mockListener),
-        ),
+      await _pumpTestWidget(
+        tester,
+        statusStream: statusController.stream,
+        appsStream: appsController.stream,
       );
 
       // Complete initialization
