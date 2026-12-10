@@ -385,6 +385,11 @@ void main() {
 
       // Remove widget
       await tester.pumpWidget(Container());
+
+      // Close streams to prevent further emissions
+      await statusController.close();
+      await appsController.close();
+
       await tester.pumpAndSettle();
 
       verify(mockListener.dispose()).called(1);
