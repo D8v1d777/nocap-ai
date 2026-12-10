@@ -6,9 +6,10 @@
 /// - Privacy and behavior explanations
 library notification_settings_page;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'notification_listener.dart';
-import 'protection_policy.dart';
 
 class NotificationSettingsPage extends StatefulWidget {
   const NotificationSettingsPage({super.key});

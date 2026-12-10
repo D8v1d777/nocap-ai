@@ -1,5 +1,7 @@
 library notification_settings_test;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:nocap_ai/notification_settings_page.dart';
@@ -505,7 +507,7 @@ void main() {
     });
 
     test('toJson serializes all fields', () {
-      const app = SourceApp(
+      final app = SourceApp(
         packageName: 'com.whatsapp',
         appName: 'WhatsApp',
         isEnabled: true,
