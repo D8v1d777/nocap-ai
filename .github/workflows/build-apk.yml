@@ -137,6 +137,9 @@ jobs:
         flutter-version: '3.19.6'
         channel: 'stable'
 
+    - name: Create local.properties with Flutter SDK path
+      run: echo "flutter.sdk=${FLUTTER_ROOT}" > android/local.properties
+
     - name: Initialize Flutter project
       run: flutter create --platforms=android --project-name scam_detector .
 
