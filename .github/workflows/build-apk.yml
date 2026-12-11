@@ -231,6 +231,7 @@ jobs:
       run: flutter test
 
     - name: Run Android unit tests
+      working-directory: android
       run: ./gradlew test --no-daemon
 
     - name: Build Debug APK
