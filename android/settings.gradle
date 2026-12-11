@@ -13,7 +13,7 @@ if (flutterRoot == null) {
 
 def flutterProjectRoot = rootProject.projectDir.parentFile.toPath()
 
-include_flutter = new File(flutterProjectRoot.toFile(), '.flutter-plugins')
+def include_flutter = new File(flutterProjectRoot.toFile(), '.flutter-plugins')
 if (include_flutter.exists()) {
     apply from: "$flutterRoot/packages/flutter_tools/gradle/include_flutter.groovy"
 }
