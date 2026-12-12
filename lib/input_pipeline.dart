@@ -58,35 +58,17 @@ String normalizeText(String text) {
   }
   var result = noControl.toString();
 
-  // Step 2: Replace all common whitespace characters with regular space
+  // Step 2: Replace common ASCII whitespace (tab, newline, vtab, form feed, carriage return) with space
   result = result
-      .replaceAll('\u0009', ' ') // \t
-      .replaceAll('\u000A', ' ') // \n
-      .replaceAll('\u000B', ' ') // \v
-      .replaceAll('\u000C', ' ') // \f
-      .replaceAll('\u000D', ' ') // \r
-      .replaceAll('\u0085', ' ') // NEL
-      .replaceAll(' ', ' ') // NBSP
-      .replaceAll(' ', ' ') // Ogham space mark
-      .replaceAll(' ', ' ') // En quad
-      .replaceAll(' ', ' ') // Em quad
-      .replaceAll(' ', ' ') // En space
-      .replaceAll(' ', ' ') // Em space
-      .replaceAll(' ', ' ') // Three-per-em space
-      .replaceAll(' ', ' ') // Four-per-em space
-      .replaceAll(' ', ' ') // Six-per-em space
-      .replaceAll(' ', ' ') // Figure space
-      .replaceAll(' ', ' ') // Punctuation space
-      .replaceAll(' ', ' ') // Thin space
-      .replaceAll(' ', ' ') // Hair space
-      .replaceAll(' ', ' ') // Line separator
-      .replaceAll(' ', ' ') // Paragraph separator
-      .replaceAll(' ', ' ') // Narrow NBSP
-      .replaceAll(' ', ' ') // Medium mathematical space
-      .replaceAll('　', ' '); // Ideographic space
+      .replaceAll('\t', ' ')
+      .replaceAll('\n', ' ')
+      .replaceAll('\v', ' ')
+      .replaceAll('\f', ' ')
+      .replaceAll('\r', ' ');
 
-  // Step 3: Collapse multiple spaces - split on space, filter empty, join with single space
-  result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
+  // Step 3: Collapse multiple regular spaces (ASCII 0x20) to single space using regex
+  // Using ' +' (one or more spaces) instead of \s+ to avoid Unicode issues in CI Dart regex
+  result = result.replaceAll(RegExp(r' +'), ' ');
 
   // Step 4: Trim leading/trailing spaces
   return result.trim();
