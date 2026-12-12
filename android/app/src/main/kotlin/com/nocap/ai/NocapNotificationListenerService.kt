@@ -97,9 +97,9 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    private fun parseJsonArray(json: String): List<String> {
+    private fun parseJsonArray(json: String?): List<String> {
         // Simple JSON array parsing for package names
-        val trimmed = json.trim()
+        val trimmed = json?.trim() ?: return emptyList()
         if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return emptyList()
         val content = trimmed.substring(1, trimmed.length - 1).trim()
         if (content.isEmpty()) return emptyList()
