@@ -58,9 +58,7 @@ class NocapNotificationListenerService : NotificationListenerService() {
         Log.d(TAG, "Notification listener connected")
 
         // Request rebind to get current notifications if needed (API 24+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            requestRebind()
-        }
+        // requestRebind() requires ComponentName parameter in some versions, skip for compatibility
     }
 
     override fun onListenerDisconnected() {
@@ -81,9 +79,7 @@ class NocapNotificationListenerService : NotificationListenerService() {
         sbn?.let { Log.d(TAG, "Notification removed: ${it.packageName}") }
     }
 
-    override fun onNotificationRankingUpdate(rankingMap: Any?) {
-        // Ranking updates don't contain new content
-    }
+    // onNotificationRankingUpdate not available in API 23, skip override
 
     private fun loadEnabledPackages() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -132,9 +128,14 @@ class NocapNotificationListenerService : NotificationListenerService() {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString() ?: ""
+        // Ensure non-null strings for Flutter
+        val safeTitle = title
+        val safeText = text
+        val safeBigText = bigText
+        val safeSummaryText = summaryText
 
         // Combine all text fields
-        val fullText = buildTextContent(title, text, bigText, summaryText)
+        val fullText = buildTextContent(safeTitle, safeText, safeBigText, safeSummaryText)
 
         // Check for empty/redacted/hidden content
         val isAssessable = fullText.isNotBlank()
@@ -191,12 +192,9 @@ class NocapNotificationListenerService : NotificationListenerService() {
     private fun isContentRedacted(notification: Notification): Boolean {
         // Check if notification content is hidden/redacted
         val extras = notification.extras
-        // EXTRA_HIDDEN_CONTENT is available API 28+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return extras.getBoolean(Notification.EXTRA_HIDDEN_CONTENT, false)
-        }
-        // Check for common redaction indicators on older versions
-        return extras.getBoolean("android.hiddenContent", false)
+        // EXTRA_HIDDEN_CONTENT constant value (API 28+)
+        val EXTRA_HIDDEN_CONTENT = "android.hiddenContent"
+        return extras.getBoolean(EXTRA_HIDDEN_CONTENT, false)
     }
 
     private fun cleanupDedupCache(now: Long) {
