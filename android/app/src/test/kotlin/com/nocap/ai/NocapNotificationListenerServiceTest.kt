@@ -36,9 +36,11 @@ class NocapNotificationListenerServiceTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext<Context>()
-        // Use Robolectric's ServiceController to properly create and start the service
+        // Use Robolectric's ServiceController to properly create the service
         serviceController = Robolectric.buildService(NocapNotificationListenerService::class.java)
-        service = serviceController.create().start().get()
+        service = serviceController.create().get()
+        // Manually call onCreate since the service isn't started by the system
+        service.onCreate()
     }
 
     @Test
