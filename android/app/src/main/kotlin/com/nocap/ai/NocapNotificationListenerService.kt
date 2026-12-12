@@ -1,14 +1,16 @@
 package com.nocap.ai
 
 import android.app.Notification
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import io.flutter.plugin.common.MethodChannel
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,17 +41,28 @@ class NocapNotificationListenerService : NotificationListenerService() {
 
         // Minimum time between processing same notification (deduplication)
         private const val DEDUP_WINDOW_MS = 2000L
+
+        // Broadcast actions for communication with MainActivity/Flutter
+        const val ACTION_NOTIFICATION_RECEIVED = "com.nocap.ai.NOTIFICATION_RECEIVED"
+        const val ACTION_SET_ENABLED_PACKAGES = "com.nocap.ai.SET_ENABLED_PACKAGES"
     }
 
     private val enabledPackages = ConcurrentHashMap<String, Boolean>()
     private val lastProcessed = ConcurrentHashMap<String, Long>()
-    private var flutterChannel: MethodChannel? = null
     private var isBound = false
+    private var packagesReceiver: BroadcastReceiver? = null
 
     override fun onCreate() {
         super.onCreate()
         loadEnabledPackages()
+        registerPackagesReceiver()
         Log.d(TAG, "NocapNotificationListenerService created")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterPackagesReceiver()
+        Log.d(TAG, "NocapNotificationListenerService destroyed")
     }
 
     override fun onListenerConnected() {
@@ -107,6 +120,28 @@ class NocapNotificationListenerService : NotificationListenerService() {
         return content.split(",").map { it.trim().trim('"') }.filter { it.isNotEmpty() }
     }
 
+    private fun registerPackagesReceiver() {
+        packagesReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == ACTION_SET_ENABLED_PACKAGES) {
+                    val packages = intent.getStringArrayListExtra("packages")
+                    if (packages != null) {
+                        setEnabledPackages(packages)
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter(ACTION_SET_ENABLED_PACKAGES)
+        LocalBroadcastManager.getInstance(this).registerReceiver(packagesReceiver!!, filter)
+    }
+
+    private fun unregisterPackagesReceiver() {
+        packagesReceiver?.let {
+            LocalBroadcastManager.getInstance(this).unregisterReceiver(it)
+            packagesReceiver = null
+        }
+    }
+
     private fun processNotification(sbn: StatusBarNotification) {
         val packageName = sbn.packageName
 
@@ -159,24 +194,25 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
 
         // Create notification data for Flutter
-        val notificationData: MutableMap<String, Any> = mutableMapOf(
-            "packageName" to packageName,
-            "notificationId" to sbn.id,
-            "postTime" to sbn.postTime,
-            "title" to title,
-            "text" to text,
-            "bigText" to bigText,
-            "summaryText" to summaryText,
-            "fullText" to fullText,
-            "isAssessable" to isAssessable,
-            "isRedacted" to isRedacted,
-            "isOngoing" to isOngoing,
-            "isGroupSummary" to isGroupSummary,
-            "category" to (notification.category ?: "")
-        )
+        val notificationData = Bundle()
+        notificationData.putString("packageName", packageName)
+        notificationData.putInt("notificationId", sbn.id)
+        notificationData.putLong("postTime", sbn.postTime)
+        notificationData.putString("title", title)
+        notificationData.putString("text", text)
+        notificationData.putString("bigText", bigText)
+        notificationData.putString("summaryText", summaryText)
+        notificationData.putString("fullText", fullText)
+        notificationData.putBoolean("isAssessable", isAssessable)
+        notificationData.putBoolean("isRedacted", isRedacted)
+        notificationData.putBoolean("isOngoing", isOngoing)
+        notificationData.putBoolean("isGroupSummary", isGroupSummary)
+        notificationData.putString("category", notification.category ?: "")
 
-        // Forward to Flutter via MethodChannel
-        flutterChannel?.invokeMethod("onNotificationReceived", notificationData)
+        // Forward to MainActivity via LocalBroadcastManager (which forwards to Flutter via EventChannel)
+        val intent = Intent(ACTION_NOTIFICATION_RECEIVED)
+        intent.putExtra("notificationData", notificationData)
+        LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
 
         Log.d(TAG, "Processed notification from $packageName: assessable=$isAssessable, redacted=$isRedacted")
     }
@@ -221,13 +257,6 @@ class NocapNotificationListenerService : NotificationListenerService() {
         prefs.edit().putString(KEY_ENABLED_PACKAGES, json).apply()
 
         Log.d(TAG, "Updated enabled packages: ${enabledPackages.size}")
-    }
-
-    /**
-     * Sets the Flutter MethodChannel for callbacks
-     */
-    fun setFlutterChannel(channel: MethodChannel) {
-        flutterChannel = channel
     }
 }
 

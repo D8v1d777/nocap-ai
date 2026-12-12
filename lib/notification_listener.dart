@@ -115,7 +115,8 @@ enum NotificationAccessStatus {
 
 /// Main service for managing notification listener
 class NotificationListenerService {
-  static const MethodChannel _channel = MethodChannel('com.nocap.ai/notification_listener');
+  static const MethodChannel _methodChannel = MethodChannel('com.nocap.ai/notification_listener');
+  static const EventChannel _eventChannel = EventChannel('com.nocap.ai/notification_events');
   static final NotificationListenerService _instance = NotificationListenerService._internal();
 
   factory NotificationListenerService() => _instance;
@@ -133,14 +134,24 @@ class NotificationListenerService {
   bool _isInitialized = false;
   List<SourceApp> _availableApps = [];
   Set<String> _enabledPackages = {};
+  StreamSubscription<dynamic>? _eventSubscription;
 
   /// Initialize the notification listener service
   Future<void> initialize() async {
     if (_isInitialized) return;
 
     try {
-      // Set up method call handler for notifications from native
-      _channel.setMethodCallHandler(_handleMethodCall);
+      // Set up event channel for receiving notifications from native
+      _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
+        (event) {
+          final map = Map<dynamic, dynamic>.from(event as Map);
+          final notificationEvent = NotificationEvent.fromMap(map);
+          _notificationController.add(notificationEvent);
+        },
+        onError: (error) {
+          // Handle event channel errors silently
+        },
+      );
 
       // Check initial status
       await _refreshStatus();
@@ -150,18 +161,6 @@ class NotificationListenerService {
     } catch (e) {
       // Platform not supported or other error
       _statusController.add(NotificationAccessStatus.notSupported);
-    }
-  }
-
-  Future<dynamic> _handleMethodCall(MethodCall call) async {
-    switch (call.method) {
-      case 'onNotificationReceived':
-        final event = NotificationEvent.fromMap(call.arguments as Map<dynamic, dynamic>);
-        _notificationController.add(event);
-        break;
-      default:
-        // Unhandled method
-        break;
     }
   }
 
@@ -241,7 +240,7 @@ class NotificationListenerService {
   /// Sync enabled packages to native side
   Future<void> _syncEnabledPackages() async {
     try {
-      await _channel.invokeMethod('setEnabledPackages', {
+      await _methodChannel.invokeMethod('setEnabledPackages', {
         'packages': _enabledPackages.toList(),
       });
     } catch (e) {
@@ -269,6 +268,7 @@ class NotificationListenerService {
     _notificationController.close();
     _statusController.close();
     _appsController.close();
+    _eventSubscription?.cancel();
     _isInitialized = false;
   }
 }

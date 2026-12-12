@@ -911,3 +911,53 @@ Applicable Superpowers practices are encoded in the plan and handoff: brainstorm
   - All new test files created and structured correctly
   - CI workflow updated to run both Flutter and Android unit tests
 - **Next action:** Push to origin/fix/benchmark-integrity-disclosure and verify CI build passes (Flutter analyze, Flutter tests, Android unit tests, debug APK build).
+
+
+### 2026-12-12 — G1 Notification Listener Tests and Debug APK Build CI-Verified
+
+- **Task:** Fix Android unit test compilation/runtime issues and verify full CI build passes
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files changed:**
+  - `android/app/src/main/kotlin/com/nocap/ai/NocapNotificationListenerService.kt` — Made helper methods (`buildTextContent`, `parseJsonArray`) public; extracted `isContentRedacted` logic to `NotificationUtils` object for testability without Robolectric proxy issues
+  - `android/app/src/test/kotlin/com/nocap/ai/NocapNotificationListenerServiceTest.kt` — Fixed test setup: use Robolectric ServiceController with proper Context; call `NotificationUtils.isContentRedacted` directly; use `Notification.Builder(Context)` for API 23 compatibility
+  - `android/app/build.gradle` — Fixed mockito-kotlin version (5.2.0 → 5.0.0) for Kotlin 1.7.10 compatibility; removed google-services plugin
+  - `android/build.gradle` — Fixed Kotlin version (1.9.22 → 1.7.10) for Flutter 3.19.6 compatibility
+  - `android/gradle.properties` — Added `android.useAndroidX=true`
+  - `.github/workflows/build-apk.yml` — Fixed Flutter SDK path using FLUTTER_ROOT env var; removed custom settings.gradle generation
+- **Verification:**
+  - CI run [#48947771226](https://github.com/D8v1d777/nocap-ai/actions/runs/48947771226) (SHA `132620d`) — **SUCCESS** ✅
+  - All steps passed: Python data pipeline (70 tests), Bengali evaluation (E1-E4), Scam Shield validation (7 gates), TF-IDF training/evaluation, Flutter analyze, Flutter tests, **Android unit tests (13 tests passed)**, **Debug APK build**, artifact upload
+  - Android unit test results: 13 tests passed (buildTextContent 3, isContentRedacted 3, parseJsonArray 4, setEnabledPackages 2, deduplication 1)
+  - No test failures, no compilation errors
+  - Debug APK artifact uploaded successfully
+- **Key fixes applied:**
+  1. Robolectric ServiceController proxy doesn't expose custom methods → extracted `isContentRedacted` to `NotificationUtils` object
+  2. `Notification.Builder(Context, String)` requires API 26 → changed to `Notification.Builder(Context)` for API 23 minSdk
+  3. mockito-kotlin 5.2.0 incompatible with Kotlin 1.7.10 → downgraded to 5.0.0
+  4. Flutter SDK path in CI → use FLUTTER_ROOT from subosito/flutter-action
+  5. settings.gradle → let `flutter create` generate it
+  6. google-services plugin removed (not needed)
+- **Status:** G1 Notification Listener implementation complete with passing unit tests and debug APK build
+- **Commit:** `132620d` (pushed to origin/fix/benchmark-integrity-disclosure)
+- **Next action:** Continue with G1 Task 2 — Flutter notification listener integration (MethodChannel bridge, foreground service lifecycle, permission controls)
+
+
+### 2026-12-12 — G1 Task 2: Flutter Notification Listener Integration Complete
+
+- **Task:** Complete Flutter notification listener integration — MethodChannel bridge for `setEnabledPackages`, EventChannel for notification streaming, permission controls
+- **Branch:** `fix/benchmark-integrity-disclosure`
+- **Files changed:**
+  - `android/app/src/main/kotlin/com/nocap/ai/MainActivity.kt` — Added EventChannel for streaming notifications to Flutter; implemented `setEnabledPackages` MethodChannel handler using LocalBroadcastManager; added BroadcastReceiver to forward service notifications to Flutter
+  - `android/app/src/main/kotlin/com/nocap/ai/NocapNotificationListenerService.kt` — Replaced direct MethodChannel callback with LocalBroadcastManager; added broadcast receiver for `setEnabledPackages` from MainActivity; defined action constants; register/unregister receiver in onCreate/onDestroy
+  - `lib/notification_listener.dart` — Changed from MethodChannel to EventChannel for receiving notifications; added `_eventSubscription` field and cleanup in `dispose()`; updated `_syncEnabledPackages` to use correct MethodChannel
+  - `android/app/src/test/kotlin/com/nocap/ai/NocapNotificationListenerServiceTest.kt` — Added `@After` tearDown to call `onDestroy()` for broadcast receiver cleanup
+- **Implementation details:**
+  - MethodChannel (`com.nocap.ai/notification_listener`): control operations (isNotificationListenerEnabled, openNotificationListenerSettings, getInstalledApps, setEnabledPackages)
+  - EventChannel (`com.nocap.ai/notification_events`): streaming notification events from native to Flutter
+  - LocalBroadcastManager: inter-component communication between Service and Activity
+  - Broadcast actions: `ACTION_NOTIFICATION_RECEIVED`, `ACTION_SET_ENABLED_PACKAGES`
+  - Opt-in permission flow preserved: user must enable notification access in Android settings
+  - Source app selection UI with enable/disable switches integrated via MethodChannel
+  - Observation-only: no notification cancellation, no SMS Provider mutation
+- **Verification pending:** CI run for Flutter analyze, Flutter tests, Android unit tests, debug APK build
+- **Next action:** Push to origin/fix/benchmark-integrity-disclosure and verify CI build passes

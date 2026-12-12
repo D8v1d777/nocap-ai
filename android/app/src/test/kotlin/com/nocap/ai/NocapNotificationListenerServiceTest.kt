@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,12 @@ class NocapNotificationListenerServiceTest {
         service = serviceController.create().get()
         // Manually call onCreate since the service isn't started by the system
         service.onCreate()
+    }
+
+    @After
+    fun tearDown() {
+        // Clean up broadcast receiver registered in onCreate
+        service.onDestroy()
     }
 
     @Test
