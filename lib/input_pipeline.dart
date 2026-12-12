@@ -85,23 +85,8 @@ String normalizeText(String text) {
       .replaceAll(' ', ' ') // Medium mathematical space
       .replaceAll('　', ' '); // Ideographic space
 
-  // Step 3: Collapse multiple spaces to single space using explicit single pass
-  // This avoids any replaceAll/while loop issues
-  final buffer = StringBuffer();
-  bool lastWasSpace = false;
-  for (int i = 0; i < result.length; i++) {
-    final char = result[i];
-    if (char == ' ') {
-      if (!lastWasSpace) {
-        buffer.write(' ');
-        lastWasSpace = true;
-      }
-    } else {
-      buffer.write(char);
-      lastWasSpace = false;
-    }
-  }
-  result = buffer.toString();
+  // Step 3: Collapse multiple spaces - split on space, filter empty, join with single space
+  result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
 
   // Step 4: Trim leading/trailing spaces
   return result.trim();
