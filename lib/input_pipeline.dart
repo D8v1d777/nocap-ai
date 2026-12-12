@@ -51,12 +51,39 @@ String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   var result = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Collapse all Unicode whitespace to single space
-  // Using \s+ regex for standard whitespace
-  result = result.replaceAll(RegExp(r'\s+'), ' ');
+  // Collapse all Unicode whitespace to single space using manual iteration
+  // This avoids regex engine differences across platforms
+  final buffer = StringBuffer();
+  bool inWhitespace = false;
 
-  // Trim leading/trailing spaces
-  return result.trim();
+  for (final codeUnit in result.codeUnits) {
+    // Check if this is a whitespace character
+    // Unicode whitespace ranges: U+0009-U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F, U+3000
+    final isWhitespace =
+        (codeUnit >= 0x0009 && codeUnit <= 0x000D) || // \t, \n, \v, \f, \r
+        codeUnit == 0x0020 || // space
+        codeUnit == 0x0085 || // NEL
+        codeUnit == 0x00A0 || // NBSP
+        codeUnit == 0x1680 || // Ogham space mark
+        (codeUnit >= 0x2000 && codeUnit <= 0x200A) || // En quad ... hair space
+        codeUnit == 0x2028 || // Line separator
+        codeUnit == 0x2029 || // Paragraph separator
+        codeUnit == 0x202F || // Narrow NBSP
+        codeUnit == 0x205F || // Medium mathematical space
+        codeUnit == 0x3000; // Ideographic space
+
+    if (isWhitespace) {
+      inWhitespace = true;
+    } else {
+      if (inWhitespace && buffer.isNotEmpty) {
+        buffer.write(' ');
+      }
+      inWhitespace = false;
+      buffer.writeCharCode(codeUnit);
+    }
+  }
+
+  return buffer.toString().trim();
 }
 
 /// Simple language detection based on script
