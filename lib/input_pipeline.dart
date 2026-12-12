@@ -48,12 +48,18 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
-  // Remove control characters
+  // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Collapse whitespace: split on whitespace, filter empty, join with single space
-  final parts = noControl.split(RegExp(r'\s+'));
-  return parts.where((p) => p.isNotEmpty).join(' ');
+  // Collapse runs of whitespace (space, tab, newline, CR, FF, VT) to single space
+  // Using explicit character class to avoid regex engine differences
+  final collapsed = noControl.replaceAllMapped(
+    RegExp(r'[ \t\n\r\f\v]+'),
+    (match) => ' ',
+  );
+
+  // Trim leading/trailing spaces
+  return collapsed.trim();
 }
 
 /// Simple language detection based on script
