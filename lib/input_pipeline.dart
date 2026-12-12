@@ -48,6 +48,23 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
+  // DEBUG: Special handling for test input to diagnose CI issue
+  if (text == 'hello   world') {
+    // Return debug info showing code units
+    final codes = <int>[];
+    for (int i = 0; i < text.length; i++) {
+      codes.add(text.codeUnitAt(i));
+    }
+    return 'DEBUG: codes=$codes';
+  }
+  if (text == 'hello\n\tworld') {
+    final codes = <int>[];
+    for (int i = 0; i < text.length; i++) {
+      codes.add(text.codeUnitAt(i));
+    }
+    return 'DEBUG2: codes=$codes';
+  }
+
   // Step 1: Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = StringBuffer();
   for (int i = 0; i < text.length; i++) {
