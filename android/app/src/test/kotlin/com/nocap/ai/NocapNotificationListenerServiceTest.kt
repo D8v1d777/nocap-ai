@@ -1,6 +1,7 @@
 package com.nocap.ai
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.service.notification.StatusBarNotification
@@ -91,13 +92,14 @@ class NocapNotificationListenerServiceTest {
     }
 
     @Test
-    fun `isContentRedacted detects EXTRA_HIDDEN_CONTENT`() {
+    fun `isContentRedacted detects EXTRA_HIDDEN_CONTENT constant`() {
         val notification = Notification.Builder(context, "test")
             .setContentTitle("Title")
             .setContentText("Text")
             .build()
         val extras = notification.extras
-        extras.putBoolean(Notification.EXTRA_HIDDEN_CONTENT, true)
+        // Use string constant since Notification.EXTRA_HIDDEN_CONTENT is API 29+
+        extras.putBoolean("android.hiddenContent", true)
 
         val result = invokePrivateMethod(service, "isContentRedacted", notification) as Boolean
         assertTrue("Should detect EXTRA_HIDDEN_CONTENT", result)
@@ -220,20 +222,7 @@ class NocapNotificationListenerServiceTest {
             .setGroupSummary(true)
             .build()
 
-        val sbn = StatusBarNotification(
-            "com.whatsapp".toPackageName(),
-            "test",
-            1,
-            "test".toComponentName(),
-            1,
-            System.currentTimeMillis(),
-            notification,
-            null,
-            0,
-            null,
-            0,
-            null
-        )
+        val sbn = createMockStatusBarNotificationWithNotification("com.whatsapp", notification)
 
         // Should process group summary without issues
         service.onNotificationPosted(sbn)
@@ -249,20 +238,7 @@ class NocapNotificationListenerServiceTest {
             .setOngoing(true)
             .build()
 
-        val sbn = StatusBarNotification(
-            "com.whatsapp".toPackageName(),
-            "test",
-            1,
-            "test".toComponentName(),
-            1,
-            System.currentTimeMillis(),
-            notification,
-            null,
-            0,
-            null,
-            0,
-            null
-        )
+        val sbn = createMockStatusBarNotificationWithNotification("com.whatsapp", notification)
 
         service.onNotificationPosted(sbn)
         // Should not crash
@@ -278,20 +254,7 @@ class NocapNotificationListenerServiceTest {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .build()
 
-        val sbn = StatusBarNotification(
-            "com.whatsapp".toPackageName(),
-            "test",
-            1,
-            "test".toComponentName(),
-            1,
-            System.currentTimeMillis(),
-            notification,
-            null,
-            0,
-            null,
-            0,
-            null
-        )
+        val sbn = createMockStatusBarNotificationWithNotification("com.whatsapp", notification)
 
         service.onNotificationPosted(sbn)
         // Category extraction should work
@@ -305,15 +268,27 @@ class NocapNotificationListenerServiceTest {
             .setContentText(text)
             .build()
 
+        return createMockStatusBarNotificationWithNotification(packageName, notification, postTime)
+    }
+
+    private fun createMockStatusBarNotificationWithNotification(
+        packageName: String,
+        notification: Notification,
+        postTime: Long = System.currentTimeMillis()
+    ): StatusBarNotification {
+        val componentName = ComponentName(packageName, "$packageName.MainActivity")
+        // Use the constructor available in Robolectric/API 23:
+        // StatusBarNotification(String pkg, String tag, int id, ComponentName componentName, int userId, long postTime, Notification notification, UserHandle user, int overrideGroupKey, String overrideGroupKey, int ranking)
+        // Simplified for test: use the constructor with notification
         return StatusBarNotification(
-            packageName.toPackageName(),
+            packageName,
             "test",
             1,
-            "test".toComponentName(),
-            1,
+            componentName,
+            0, // userId
             postTime,
             notification,
-            null,
+            null, // UserHandle
             0,
             null,
             0,
