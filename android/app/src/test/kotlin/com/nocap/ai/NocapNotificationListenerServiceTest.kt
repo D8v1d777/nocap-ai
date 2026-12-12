@@ -77,7 +77,7 @@ class NocapNotificationListenerServiceTest {
             .setContentText("Text")
             .build()
 
-        val result = service.isContentRedacted(notification)
+        val result = NotificationUtils.isContentRedacted(notification)
         assertFalse("Normal notification should not be redacted", result)
     }
 
@@ -91,7 +91,7 @@ class NocapNotificationListenerServiceTest {
         val extras = notification.extras
         extras.putBoolean("android.hiddenContent", true)
 
-        val result = service.isContentRedacted(notification)
+        val result = NotificationUtils.isContentRedacted(notification)
         assertTrue("Should detect hidden content extra", result)
     }
 
@@ -105,7 +105,7 @@ class NocapNotificationListenerServiceTest {
         // Use string constant since Notification.EXTRA_HIDDEN_CONTENT is API 29+
         extras.putBoolean("android.hiddenContent", true)
 
-        val result = service.isContentRedacted(notification)
+        val result = NotificationUtils.isContentRedacted(notification)
         assertTrue("Should detect EXTRA_HIDDEN_CONTENT", result)
     }
 

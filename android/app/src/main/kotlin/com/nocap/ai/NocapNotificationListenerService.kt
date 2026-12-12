@@ -193,11 +193,7 @@ class NocapNotificationListenerService : NotificationListenerService() {
 
     // Internal for testing
     fun isContentRedacted(notification: Notification): Boolean {
-        // Check if notification content is hidden/redacted
-        val extras = notification.extras
-        // EXTRA_HIDDEN_CONTENT constant value (API 28+)
-        val EXTRA_HIDDEN_CONTENT = "android.hiddenContent"
-        return extras.getBoolean(EXTRA_HIDDEN_CONTENT, false)
+        return NotificationUtils.isContentRedacted(notification)
     }
 
     private fun cleanupDedupCache(now: Long) {
@@ -232,5 +228,19 @@ class NocapNotificationListenerService : NotificationListenerService() {
      */
     fun setFlutterChannel(channel: MethodChannel) {
         flutterChannel = channel
+    }
+}
+
+/**
+ * Utility functions for notification processing.
+ * Separated for testability without Robolectric service proxy issues.
+ */
+object NotificationUtils {
+    // EXTRA_HIDDEN_CONTENT constant value (API 28+)
+    private const val EXTRA_HIDDEN_CONTENT = "android.hiddenContent"
+
+    fun isContentRedacted(notification: Notification): Boolean {
+        val extras = notification.extras
+        return extras.getBoolean(EXTRA_HIDDEN_CONTENT, false)
     }
 }
