@@ -51,24 +51,9 @@ String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   var result = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Manually collapse whitespace (space, tab, newline, CR, FF, VT) to single space
-  // Using explicit code unit checks - no regex, no split/join
-  final buffer = StringBuffer();
-  bool inWhitespace = false;
-  for (int i = 0; i < result.length; i++) {
-    final codeUnit = result.codeUnitAt(i);
-    // Check for ASCII whitespace: space(0x20), tab(0x09), LF(0x0A), CR(0x0D), FF(0x0C), VT(0x0B)
-    if (codeUnit == 0x20 || codeUnit == 0x09 || codeUnit == 0x0A || codeUnit == 0x0D || codeUnit == 0x0C || codeUnit == 0x0B) {
-      if (!inWhitespace) {
-        buffer.writeCharCode(0x20);
-        inWhitespace = true;
-      }
-    } else {
-      buffer.writeCharCode(codeUnit);
-      inWhitespace = false;
-    }
-  }
-  result = buffer.toString();
+  // Collapse all whitespace sequences to single space using replaceAll
+  // \s matches [ \t\n\r\f\v] - standard whitespace
+  result = result.replaceAll(RegExp(r'\s+'), ' ');
 
   // Trim leading/trailing spaces
   return result.trim();
