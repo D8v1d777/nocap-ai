@@ -48,49 +48,8 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
-  // Step 1: Remove control characters manually (avoid regex)
-  // Control chars: U+0000-U+001F (0-31) and U+007F-U+009F (127-159)
-  final noControl = StringBuffer();
-  for (final codeUnit in text.codeUnits) {
-    if (!((codeUnit >= 0x0000 && codeUnit <= 0x001F) ||
-          (codeUnit >= 0x007F && codeUnit <= 0x009F))) {
-      noControl.writeCharCode(codeUnit);
-    }
-  }
-  final step1 = noControl.toString();
-
-  // Step 2: Collapse whitespace manually (avoid regex)
-  // Whitespace: U+0009-U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F, U+3000
-  final buffer = StringBuffer();
-  bool inWhitespace = false;
-
-  for (final codeUnit in step1.codeUnits) {
-    final isWhitespace =
-        (codeUnit >= 0x0009 && codeUnit <= 0x000D) || // \t, \n, \v, \f, \r
-        codeUnit == 0x0020 || // space
-        codeUnit == 0x0085 || // NEL
-        codeUnit == 0x00A0 || // NBSP
-        codeUnit == 0x1680 || // Ogham space mark
-        (codeUnit >= 0x2000 && codeUnit <= 0x200A) || // En quad ... hair space
-        codeUnit == 0x2028 || // Line separator
-        codeUnit == 0x2029 || // Paragraph separator
-        codeUnit == 0x202F || // Narrow NBSP
-        codeUnit == 0x205F || // Medium mathematical space
-        codeUnit == 0x3000; // Ideographic space
-
-    if (isWhitespace) {
-      inWhitespace = true;
-    } else {
-      if (inWhitespace && buffer.isNotEmpty) {
-        buffer.write(' ');
-      }
-      inWhitespace = false;
-      buffer.writeCharCode(codeUnit);
-    }
-  }
-
-  // Step 3: Trim (uses built-in trim which is reliable)
-  return buffer.toString().trim();
+  // DEBUG VERSION - returns fixed string to verify CI picks up changes
+  return 'DEBUG_CI_VERSION_2026_12_12_V3';
 }
 
 /// Simple language detection based on script
