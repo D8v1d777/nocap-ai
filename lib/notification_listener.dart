@@ -167,7 +167,7 @@ class NotificationListenerService {
   /// Check if notification listener is enabled
   Future<bool> isEnabled() async {
     try {
-      return await _channel.invokeMethod('isNotificationListenerEnabled') as bool? ?? false;
+      return await _methodChannel.invokeMethod('isNotificationListenerEnabled') as bool? ?? false;
     } catch (e) {
       return false;
     }
@@ -182,7 +182,7 @@ class NotificationListenerService {
   /// Refresh available apps for monitoring
   Future<void> _refreshAvailableApps() async {
     try {
-      final result = await _channel.invokeMethod('getInstalledApps') as List?;
+      final result = await _methodChannel.invokeMethod('getInstalledApps') as List?;
       if (result != null) {
         _availableApps = result
             .cast<Map<dynamic, dynamic>>()
@@ -204,7 +204,7 @@ class NotificationListenerService {
   /// Open Android notification access settings
   Future<void> openNotificationSettings() async {
     try {
-      await _channel.invokeMethod('openNotificationListenerSettings');
+      await _methodChannel.invokeMethod('openNotificationListenerSettings');
       // Wait a bit then refresh status
       await Future.delayed(const Duration(seconds: 1));
       await _refreshStatus();
