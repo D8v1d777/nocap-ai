@@ -51,14 +51,12 @@ String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Collapse all Unicode whitespace (including \s, NBSP, en/em spaces, etc.) to single space
-  // Using split/join on whitespace regex is more reliable than manual iteration in CI
-  final collapsed = noControl.replaceAll(
-    RegExp(r'[\s   -     　]+'),
-    ' ',
-  );
+  // Collapse all Unicode whitespace to single space using split/join
+  // This is more reliable than replaceAll with complex regex in CI environment
+  final parts = noControl.split(RegExp(r'[\s   -     　]+'));
+  final collapsed = parts.where((p) => p.isNotEmpty).join(' ');
 
-  // Trim leading/trailing spaces
+  // Trim leading/trailing spaces (already handled by split/join but safe)
   return collapsed.trim();
 }
 
