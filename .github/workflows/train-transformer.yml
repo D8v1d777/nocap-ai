@@ -1,0 +1,179 @@
+name: Train Transformer Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_model:
+        description: 'Base model to fine-tune'
+        required: true
+        default: 'distilbert-base-multilingual-cased'
+      epochs:
+        description: 'Number of training epochs'
+        required: true
+        default: '5'
+      batch_size:
+        description: 'Training batch size'
+        required: true
+        default: '16'
+      learning_rate:
+        description: 'Learning rate'
+        required: true
+        default: '2e-5'
+      max_length:
+        description: 'Maximum sequence length'
+        required: true
+        default: '512'
+      run_quantization:
+        description: 'Run INT8 quantization after export'
+        required: true
+        default: 'true'
+        type: boolean
+
+jobs:
+  train:
+    name: Fine-tune Multilingual DistilBERT
+    runs-on: ubuntu-latest
+    # Use GPU runner for training - requires self-hosted or larger GitHub runner
+    # For now, use CPU but note that GPU is recommended
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y \
+            git \
+            cmake \
+            build-essential
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements-data.txt
+
+      - name: Download Scam Shield SMS corpus
+        run: |
+          python scripts/data/download_datasets.py --source scam_shield_sms --accept-license
+
+      - name: Download Bengali SMS Smishing evaluation corpus
+        run: |
+          python scripts/data/download_datasets.py --source bengali_sms_smishing_eval --accept-license
+
+      - name: Prepare Scam Shield SMS dataset
+        run: |
+          python scripts/data/prepare_dataset.py --source scam_shield_sms
+
+      - name: Prepare Bengali SMS Smishing dataset
+        run: |
+          python scripts/data/prepare_dataset.py --source bengali_sms_smishing_eval
+
+      - name: Validate all data acceptance gates
+        run: |
+          python scripts/data/validate_dataset.py --source scam_shield_sms
+          python scripts/data/validate_dataset.py --source bengali_sms_smishing_eval --eval
+
+      - name: Fine-tune transformer
+        env:
+          BASE_MODEL: ${{ github.event.inputs.base_model }}
+          EPOCHS: ${{ github.event.inputs.epochs }}
+          BATCH_SIZE: ${{ github.event.inputs.batch_size }}
+          LEARNING_RATE: ${{ github.event.inputs.learning_rate }}
+          MAX_LENGTH: ${{ github.event.inputs.max_length }}
+        run: |
+          python scripts/training/train_transformer.py \
+            --train-data .training-data/processed/scam_shield_sms.jsonl \
+            --val-data .training-data/processed/scam_shield_sms.jsonl \
+            --test-data .training-data/processed/bengali_sms_smishing_eval.jsonl \
+            --output-dir .training-data/models/transformer \
+            --base-model $BASE_MODEL \
+            --epochs $EPOCHS \
+            --batch-size $BATCH_SIZE \
+            --learning-rate $LEARNING_RATE \
+            --max-length $MAX_LENGTH \
+            --seed 42
+
+      - name: Export to ONNX
+        run: |
+          python scripts/export_onnx.py \
+            --model-path .training-data/models/transformer \
+            --output-dir .training-data/models/transformer/onnx \
+            --max-length ${{ github.event.inputs.max_length }} \
+            --opset-version 17
+
+      - name: Quantize to INT8 (dynamic)
+        if: github.event.inputs.run_quantization == 'true'
+        run: |
+          python scripts/quantize_onnx.py \
+            --model-path .training-data/models/transformer/onnx/model.onnx \
+            --output-dir .training-data/models/transformer/onnx \
+            --test-data .training-data/processed/bengali_sms_smishing_eval.jsonl \
+            --calibration-data .training-data/processed/scam_shield_sms.jsonl \
+            --max-length ${{ github.event.inputs.max_length }} \
+            --weight-type QInt8 \
+            --skip-static
+
+      - name: Evaluate on Bengali test split
+        run: |
+          python scripts/training/evaluate_transformer.py \
+            --model-path .training-data/models/transformer/onnx/model_dynamic_int8.onnx \
+            --test-data .training-data/processed/bengali_sms_smishing_eval.jsonl \
+            --output-dir .training-data/models/transformer/onnx \
+            --max-length ${{ github.event.inputs.max_length }} \
+            --split test
+
+      - name: Upload model artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: transformer-model
+          path: |
+            .training-data/models/transformer/
+          retention-days: 30
+
+      - name: Upload ONNX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: transformer-onnx
+          path: |
+            .training-data/models/transformer/onnx/
+          retention-days: 30
+
+      - name: Upload evaluation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: transformer-evaluation
+          path: |
+            .training-data/models/transformer/onnx/*evaluation*.json
+            .training-data/models/transformer/onnx/*provenance*.json
+          retention-days: 30
+
+  test_fixtures:
+    name: Test Fixtures (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements-data.txt
+
+      - name: Run transformer training tests
+        run: |
+          python -m unittest tests.test_transformer_training -v

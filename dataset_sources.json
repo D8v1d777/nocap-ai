@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "uci_sms_spam_collection",
+      "name": "SMS Spam Collection",
+      "publisher": "UCI Machine Learning Repository",
+      "url": "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip",
+      "landing_page": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+      "doi": "10.24432/C5CC84",
+      "license": "CC-BY-4.0",
+      "license_evidence": "UCI dataset landing page; verify again before each release.",
+      "status": "approved_for_download",
+      "format": "zip",
+      "member": "SMSSpamCollection",
+      "encoding": "utf-8",
+      "delimiter": "\\t",
+      "label_map": {
+        "ham": "safe",
+        "spam": "spam"
+      },
+      "label_semantics": "The source distinguishes ham from unsolicited spam. Spam is not necessarily fraud, phishing, or a scam; preserve it as spam.",
+      "attribution": "Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection. UCI Machine Learning Repository. DOI: 10.24432/C5CC84."
+    },
+    {
+      "id": "mishra_soni_sms_phishing",
+      "name": "SMS Phishing Dataset",
+      "publisher": "Mendeley Data",
+      "url": "https://data.mendeley.com/datasets/f45bkkt8pr/1",
+      "doi": "10.17632/f45bkkt8pr.1",
+      "license": "CC-BY-4.0",
+      "status": "manual_review_required",
+      "reason": "Confirm exact downloadable file URL, file schema, attribution and current licence metadata before enabling automated ingestion."
+    },
+    {
+      "id": "scam_shield_sms",
+      "name": "Scam Shield SMS v2.0",
+      "publisher": "Hugging Face dataset publisher (rasheq)",
+      "url": "https://huggingface.co/datasets/rasheq/scam-shield-sms",
+      "landing_page": "https://huggingface.co/datasets/rasheq/scam-shield-sms",
+      "revision": "596ea9a",
+      "full_commit_sha": "596ea9aab799041e8629e77b22e43909c008bc36",
+      "license": "CC-BY-4.0 (dataset card declaration; component-source rights audited individually)",
+      "license_evidence": "Dataset card declares CC BY 4.0. Component sources: IMC 2025 (CC BY 4.0), Mishra & Soni (CC BY 4.0), NCSU (MIT), Nazario (CC BY 4.0), Written (CC BY 4.0). Enron source excluded pending rights review.",
+      "status": "approved_for_download",
+      "reason": "Source-level audit complete; Enron excluded; 8 sources with explicit CC BY 4.0 or MIT licences. Automated ingestion enabled with source allow-list enforcement.",
+      "allowed_licences": ["CC BY 4.0", "MIT"],
+      "format": "csv",
+      "files": [
+        {"split": "train", "path": "train.csv", "expected_rows": 44130},
+        {"split": "validation", "path": "val.csv", "expected_rows": 2126},
+        {"split": "test", "path": "test.csv", "expected_rows": 2126}
+      ],
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "label_map": {
+        "safe": "safe",
+        "spam": "spam",
+        "scam": "scam"
+      },
+      "label_semantics": "Three distinct labels: safe (normal message), spam (unwanted promotion), scam (attempt to steal money/data/access). Spam is not automatically scam.",
+      "source_allow_list": ["imc2025", "imc2025_translated", "mishra_soni", "ncsu", "nazario", "written", "synthetic_v2", "synthetic_safe"],
+      "source_exclude_list": ["enron"],
+      "source_licences": {
+        "imc2025": "CC BY 4.0",
+        "imc2025_translated": "CC BY 4.0",
+        "mishra_soni": "CC BY 4.0",
+        "ncsu": "MIT",
+        "nazario": "CC BY 4.0",
+        "written": "CC BY 4.0",
+        "synthetic_v2": "CC BY 4.0 (project-generated)",
+        "synthetic_safe": "CC BY 4.0 (project-generated)",
+        "enron": "public research corpus (excluded)"
+      },
+      "split_mapping": {
+        "train": "train",
+        "validation": "validation",
+        "test": "test"
+      },
+      "split_semantics": "Publisher splits preserved. Train: 80% real + all translated + all written/synthetic. Validation/Test: real messages only. No message appears in more than one split. Template-sharing messages kept in same split.",
+      "origin_values": ["real", "translated", "written"],
+      "channel_values": ["sms", "chat", "email"],
+      "family_values": "128 unique families (template groupings for leakage detection)",
+      "attribution": "Agarwal, S., Papasavva, A., Suarez-Tangil, G., Vasek, M. (2025). Fishing for Smishing: Understanding SMS Phishing Infrastructure and Strategies by Mining Public User Reports. ACM IMC '25. DOI: 10.1145/3730567.3764431. Mishra, S. & Soni, D. (2022). SMS Phishing Dataset. Mendeley Data. DOI: 10.17632/f45bkkt8pr.1. Nahapetyan, A. et al. (2024). On SMS Phishing Tactics and Infrastructure. IEEE S&P. Nazario, J. Phishing corpus. https://monkey.org/~jose/phishing/. Written messages generated for this project with AI models.",
+      "max_download_bytes": 25000000,
+      "file_base_url": "https://huggingface.co/datasets/rasheq/scam-shield-sms/resolve/596ea9aab799041e8629e77b22e43909c008bc36/"
+    },
+    {
+      "id": "scamshield_multilingual",
+      "name": "ScamShield multilingual corpus",
+      "publisher": "Hugging Face dataset publisher",
+      "url": "https://huggingface.co/datasets/sidzzz07/scamshield-dataset",
+      "license": "MIT (dataset card declaration; verify)",
+      "status": "manual_review_required",
+      "reason": "Verify current dataset card, provenance, label schema, language coverage and split lineage before ingestion."
+    },
+    {
+      "id": "bengali_sms_smishing_eval",
+      "name": "Bengali SMS Smishing Dataset (Evaluation Corpus)",
+      "publisher": "Hugging Face dataset publisher (MdMaruf120)",
+      "url": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset",
+      "landing_page": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset",
+      "revision": "06d6332",
+      "full_commit_sha": "06d6332b4793b52d2d623e193db91dfd58b739a7",
+      "license": "MIT",
+      "license_evidence": "Dataset card declares MIT license. Verified via Hugging Face API.",
+      "status": "approved_for_download",
+      "reason": "Independent evaluation corpus with proper train/val/test splits, code-mixed Bengali/English languages, permissive MIT license. No family overlap with Scam Shield SMS v2.0 training corpus required.",
+      "allowed_licences": ["MIT"],
+      "format": "parquet",
+      "files": [
+        {"split": "train", "path": "data/train-00000-of-00001.parquet", "expected_rows": 4903},
+        {"split": "validation", "path": "data/validation-00000-of-00001.parquet", "expected_rows": 701},
+        {"split": "test", "path": "data/test-00000-of-00001.parquet", "expected_rows": 1401}
+      ],
+      "encoding": "utf-8",
+      "label_map": {
+        "normal": "safe",
+        "promo": "spam",
+        "smish": "scam"
+      },
+      "label_semantics": "Three distinct labels: safe (normal message), spam (promotional), scam (smishing/phishing). Preserves safe/spam/scam distinction.",
+      "family_field": "source",
+      "family_values": ["CodeMix", "Banglish", "Bengali", "English"],
+      "channel_values": ["sms"],
+      "origin_values": ["real"],
+      "max_download_bytes": 5000000,
+      "file_base_url": "https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset/resolve/06d6332b4793b52d2d623e193db91dfd58b739a7/",
+      "evaluation_corpus": true,
+      "isolation_required_from": ["scam_shield_sms"],
+      "attribution": "Md Maruf. Bengali SMS Smishing Dataset. Hugging Face. 2026. DOI/URL: https://huggingface.co/datasets/MdMaruf120/bengali-sms-smishing-dataset"
+    }
+  ]
+}

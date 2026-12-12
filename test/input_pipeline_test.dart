@@ -1,0 +1,103 @@
+library input_pipeline_test;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nocap_ai/input_pipeline.dart';
+
+void main() {
+  group('ProcessedInput', () {
+    test('toString includes source, language, and length', () {
+      final input = ProcessedInput(
+        text: 'Test message',
+        source: InputSource.paste,
+        detectedLanguage: 'en',
+        originalText: 'Original',
+      );
+      expect(input.toString(), contains('paste'));
+      expect(input.toString(), contains('en'));
+      expect(input.toString(), contains('12'));
+    });
+
+    test('equality works correctly', () {
+      final input1 = ProcessedInput(
+        text: 'Test',
+        source: InputSource.share,
+        detectedLanguage: 'hi',
+      );
+      final input2 = ProcessedInput(
+        text: 'Test',
+        source: InputSource.share,
+        detectedLanguage: 'hi',
+      );
+      expect(input1, equals(input2));
+    });
+  });
+
+  group('normalizeText', () {
+    test('trims whitespace', () {
+      expect(normalizeText('  hello  '), equals('hello'));
+    });
+
+    test('collapses multiple whitespace', () {
+      expect(normalizeText('hello   world'), equals('hello world'));
+      expect(normalizeText('hello\n\tworld'), equals('hello world'));
+    });
+
+    test('removes control characters', () {
+      expect(normalizeText('hello\u0000world'), equals('helloworld'));
+      expect(normalizeText('test\u007Fstring'), equals('teststring'));
+    });
+
+    test('handles empty string', () {
+      expect(normalizeText(''), equals(''));
+    });
+
+    test('preserves normal text', () {
+      expect(normalizeText('Hello world!'), equals('Hello world!'));
+    });
+  });
+
+  group('detectLanguage', () {
+    test('returns en for empty text', () {
+      expect(detectLanguage(''), equals('en'));
+    });
+
+    test('detects English (Latin script)', () {
+      expect(detectLanguage('Hello world'), equals('en'));
+      expect(detectLanguage('This is a test message'), equals('en'));
+    });
+
+    test('detects Hindi (Devanagari script)', () {
+      expect(detectLanguage('नमस्ते दुनिया'), equals('hi'));
+      expect(detectLanguage('यह एक परीक्षण है'), equals('hi'));
+    });
+
+    test('detects Telugu script', () {
+      expect(detectLanguage('హలో వ那些'), equals('te'));
+    });
+
+    test('detects Bengali script', () {
+      expect(detectLanguage('হ্যালো ওয়ার্ল্ড'), equals('bn'));
+    });
+
+    test('handles mixed scripts - prefers dominant', () {
+      // Mostly English with some Hindi (Devanagari ~33% < 40% threshold)
+      expect(detectLanguage('Hello नमस्ते world'), equals('en'));
+      // Mostly Hindi with some English (Devanagari > 40% threshold)
+      expect(detectLanguage('नमस्ते hello दुनिया'), equals('hi'));
+    });
+
+    test('handles code-mixed text', () {
+      // Hinglish - mostly Latin script
+      expect(detectLanguage('Aap kaise ho?'), equals('en'));
+      // Benglish - mostly Latin script
+      expect(detectLanguage('Ami valo achi'), equals('en'));
+    });
+  });
+
+  group('InputSource enum', () {
+    test('has all three values', () {
+      expect(InputSource.values, containsAll([InputSource.paste, InputSource.share, InputSource.screenshot]));
+      expect(InputSource.values.length, equals(3));
+    });
+  });
+}

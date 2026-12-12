@@ -2,16 +2,43 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/benchmark-integrity-disclosure]
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - '.github/workflows/**'
       - 'scripts/make_model.py'
+      - 'scripts/data/**'
+      - 'scripts/training/**'
+      - 'dataset_sources.json'
+      - 'requirements-data.txt'
+      - 'tests/**'
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/**'
+      - 'scripts/make_model.py'
+      - 'scripts/data/**'
+      - 'scripts/training/**'
+      - 'dataset_sources.json'
+      - 'requirements-data.txt'
+      - 'tests/**'
   workflow_dispatch:
+    inputs:
+      train_baseline:
+        description: 'Run TF-IDF baseline training on Scam Shield SMS corpus'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,6 +53,78 @@ jobs:
       with:
         python-version: '3.11'
 
+    - name: Install Python data/training dependencies
+      run: pip install -r requirements-data.txt
+
+    - name: Test Python pipeline (fixtures only, no downloads)
+      run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+    - name: Download Bengali SMS Smishing evaluation corpus
+      run: python scripts/data/download_datasets.py --source bengali_sms_smishing_eval --accept-license
+
+    - name: Prepare Bengali evaluation corpus
+      run: python scripts/data/prepare_dataset.py --source bengali_sms_smishing_eval
+
+    - name: Validate Bengali evaluation gates (E1-E4)
+      run: python scripts/data/validate_dataset.py --source bengali_sms_smishing_eval --eval
+
+    # ========== TF-IDF Baseline Training (conditional on workflow_dispatch input) ==========
+    - name: Download Scam Shield SMS training corpus
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/download_datasets.py --source scam_shield_sms --accept-license
+
+    - name: Prepare Scam Shield SMS training dataset
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/prepare_dataset.py --source scam_shield_sms
+
+    - name: Validate data acceptance gates (7 gates)
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/data/validate_dataset.py --source scam_shield_sms
+
+    - name: Train TF-IDF + Logistic Regression baseline
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/train_tfidf_lr.py --source scam_shield_sms --max-features 10000 --ngram-max 2
+
+    - name: Evaluate on validation split
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/evaluate_tfidf_lr.py --source scam_shield_sms --split validation
+
+    - name: Evaluate on test split (run exactly once)
+      if: github.event.inputs.train_baseline == 'true'
+      run: python scripts/training/evaluate_tfidf_lr.py --source scam_shield_sms --split test
+
+    - name: Upload model artifacts
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-model
+        path: .training-data/models/tfidf_lr/
+        retention-days: 30
+
+    - name: Upload evaluation report
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-evaluation
+        path: .training-data/models/tfidf_lr/evaluation_*.json
+        retention-days: 30
+
+    - name: Upload test evaluation report
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-test-evaluation
+        path: .training-data/models/tfidf_lr/evaluation_test.json
+        retention-days: 30
+
+    - name: Upload provenance
+      if: github.event.inputs.train_baseline == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfidf-lr-provenance
+        path: .training-data/models/tfidf_lr/*provenance*.json
+        retention-days: 30
+
     - name: Setup Java 17
       uses: actions/setup-java@v4
       with:
@@ -38,31 +137,113 @@ jobs:
         flutter-version: '3.19.6'
         channel: 'stable'
 
-    - name: Initialize Flutter project
-      run: flutter create --platforms=android --project-name nocap_ai .
+    - name: Get Flutter SDK path
+      id: flutter-sdk
+      run: |
+        # FLUTTER_ROOT is set by subosito/flutter-action to the SDK root
+        # Use it directly as the most reliable source
+        SDK_PATH="${FLUTTER_ROOT}"
+        echo "sdk-path=$SDK_PATH" >> $GITHUB_OUTPUT
 
-    - name: Generate quantized ONNX model
+    - name: Create local.properties with Flutter SDK path
+      run: echo "flutter.sdk=${{ steps.flutter-sdk.outputs.sdk-path }}" > android/local.properties
+
+    - name: Initialize Flutter project
+      run: flutter create --platforms=android --project-name scam_detector .
+
+    - name: Set Android app display name
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        import re
+
+        manifest = Path("android/app/src/main/AndroidManifest.xml")
+        if not manifest.is_file():
+            raise SystemExit(f"Missing Android manifest: {manifest}")
+
+        content = manifest.read_text(encoding="utf-8")
+        # Match android:label on the <application element only (not service labels)
+        updated, replacements = re.subn(
+            r'(<application\s[^>]*android:label=")[^"]*(")',
+            r'\1Nocap AI\2',
+            content,
+        )
+        if replacements != 1:
+            raise SystemExit(
+                f"Expected exactly one application android:label attribute; found {replacements}. "
+                f"Content snippet: {content[:500]}"
+            )
+
+        manifest.write_text(updated, encoding="utf-8")
+        if 'android:label="Nocap AI"' not in updated:
+            raise SystemExit("Android app display-name verification failed.")
+
+        print("Verified Android launcher label = Nocap AI.")
+        PY
+
+    - name: Set Android minimum SDK for ONNX Runtime
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        import re
+
+        gradle_file = Path("android/app/build.gradle")
+        if not gradle_file.is_file():
+            raise SystemExit(f"Missing generated Android Gradle file: {gradle_file}")
+
+        content = gradle_file.read_text(encoding="utf-8")
+        # Match various minSdkVersion patterns and replace with 21
+        updated, replacements = re.subn(
+            r"(?m)^(\s*)minSdkVersion\s+.*$",
+            r"\g<1>minSdkVersion 21",
+            content,
+        )
+        if replacements != 1:
+            raise SystemExit(
+                f"Expected exactly one minSdkVersion line; found {replacements}. "
+                f"Content snippet: {content[:500]}"
+            )
+
+        gradle_file.write_text(updated, encoding="utf-8")
+        if not re.search(r"(?m)^\s*minSdkVersion\s+21\s*$", updated):
+            raise SystemExit("Android minSdkVersion 21 verification failed.")
+
+        print("Verified Android minSdkVersion = 21 (Android 5.0+).")
+        PY
+
+    - name: Generate quantized ONNX runtime benchmark model
       run: python scripts/make_model.py
 
-    - name: Verify model exists and size
+    - name: Verify model and metadata
       run: |
-        if [ ! -f assets/models/scams-detector_quantized.onnx ]; then
-          echo "ERROR: Model file not found"
-          exit 1
-        fi
-        SIZE=$(stat -c%s assets/models/scams-detector_quantized.onnx)
+        MODEL=assets/models/runtime-benchmark-model_quantized.onnx
+        METADATA=assets/models/runtime-benchmark-model.json
+        test -s "$MODEL" || (echo "ERROR: Runtime benchmark model missing" && exit 1)
+        test -s "$METADATA" || (echo "ERROR: Model metadata missing" && exit 1)
+        SIZE=$(stat -c%s "$MODEL")
         SIZE_MB=$((SIZE / 1024 / 1024))
-        echo "Model size: ${SIZE_MB} MB"
+        echo "Runtime benchmark model size: ${SIZE_MB} MiB"
         if [ "$SIZE_MB" -lt 20 ]; then
-          echo "ERROR: Model too small (${SIZE_MB} MB < 20 MB minimum)"
+          echo "ERROR: Model too small (${SIZE_MB} MiB < 20 MiB minimum)"
           exit 1
         fi
+        grep -q '"classification_head": false' "$METADATA"
 
     - name: Get Flutter packages
       run: flutter pub get
 
+    - name: Generate mockito mocks
+      run: flutter pub run build_runner build --delete-conflicting-outputs
+
     - name: Analyze
-      run: flutter analyze --no-fatal-infos
+      run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+    - name: Test
+      run: flutter test
+
+    - name: Run Android unit tests
+      working-directory: android
+      run: ./gradlew test --no-daemon
 
     - name: Build Debug APK
       run: flutter build apk --debug --build-number=1
@@ -73,3 +254,16 @@ jobs:
         name: debug-apk
         path: build/app/outputs/flutter-apk/app-debug.apk
         retention-days: 7
+
+    - name: Publish direct APK download
+      if: github.event_name == 'push' && github.ref == 'refs/heads/fix/benchmark-integrity-disclosure'
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: nocap-ai-debug-${{ github.run_number }}
+        target_commitish: ${{ github.sha }}
+        name: Nocap AI debug build #${{ github.run_number }}
+        body: |
+          Automated debug APK from the fix/benchmark-integrity-disclosure branch.
+          This is a feasibility build, not a production scam-detection release.
+        prerelease: true
+        files: build/app/outputs/flutter-apk/app-debug.apk

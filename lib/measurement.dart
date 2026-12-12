@@ -1,7 +1,6 @@
 library measurement;
 
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
 
@@ -9,10 +8,10 @@ class MeasurementResults {
   final double modelSizeMB;
   final double loadTimeMs;
   final double inferenceMs;
-  final double peakRAMMB;  // VmHWM
-  final double rssMB;      // VmRSS
-  final double errorCount; // number of errors
-  final String errorMessage; // error text
+  final double peakRAMMB;
+  final double rssMB;
+  final double errorCount;
+  final String errorMessage;
   final bool pass;
 
   MeasurementResults({
@@ -25,30 +24,24 @@ class MeasurementResults {
     required this.errorMessage,
     required this.pass,
   });
-
-  /// Check if a value is MEASURED (non-zero)
-  bool isMeasured(double val) => val > 0;
 }
 
-/// Read memory from /proc/self/status (Android only) using dart:io File
+/// Read process memory from /proc/self/status. Values are returned in MiB.
 Future<Map<String, double>> _readMemory() async {
   try {
-    final file = File('/proc/self/status');
-    final content = await file.readAsString();
-    final lines = content.split('\n');
+    final content = await File('/proc/self/status').readAsString();
     double vmhwm = 0, vmrss = 0;
 
-    for (final line in lines) {
-      if (line.startsWith('VmHWM:')) vmhwm = double.parse(line.split(RegExp(r'\s+'))[1]);
-      if (line.startsWith('VmRSS:')) vmrss = double.parse(line.split(RegExp(r'\s+'))[1]);
+    for (final line in content.split('\n')) {
+      final parts = line.split(RegExp(r'\s+'));
+      if (parts.length < 2) continue;
+      if (line.startsWith('VmHWM:')) vmhwm = double.parse(parts[1]);
+      if (line.startsWith('VmRSS:')) vmrss = double.parse(parts[1]);
     }
 
-    return {
-      'vmhwm': vmhwm / 1024,  // Convert to MB
-      'vmrss': vmrss / 1024,
-    };
-  } catch (e) {
-    return {'vmhwm': 0, 'vmrss': 0};  // FAILED case
+    return {'vmhwm': vmhwm / 1024, 'vmrss': vmrss / 1024};
+  } catch (_) {
+    return {'vmhwm': 0, 'vmrss': 0};
   }
 }
 
@@ -61,77 +54,96 @@ Future<MeasurementResults> runMeasurements() async {
   String errorMessage = '';
   double errorCount = 0;
 
+  OrtSessionOptions? sessionOptions;
+  OrtRunOptions? runOptions;
+  OrtSession? session;
+  OrtValueTensor? idsTensor;
+  OrtValueTensor? maskTensor;
+  var environmentInitialized = false;
+
   try {
-    // 1. Load model from rootBundle and get size
-    final modelBytes = await rootBundle.load('assets/models/scams-detector_quantized.onnx');
-    final modelSize = modelBytes.lengthInBytes;
-    modelSizeMB = modelSize / (1024 * 1024);
+    // Cold-load timing includes asset read, environment init, and session creation.
+    final loadClock = Stopwatch()..start();
+    final modelBytes = await rootBundle.load(
+      'assets/models/runtime-benchmark-model_quantized.onnx',
+    );
+    modelSizeMB = modelBytes.lengthInBytes / (1024 * 1024);
 
-    // 2. Load time test
-    final loadStart = DateTime.now();
-    await OrtEnv.instance.init();
+    OrtEnv.instance.init();
+    environmentInitialized = true;
+    sessionOptions = OrtSessionOptions();
 
-    // Use asUint8List for model bytes (required by onnxruntime API)
-    final modelData = modelBytes.buffer.asUint8List();
-    final session = await OrtEnv.instance.createSessionFromBuffer(modelData);
-    loadTimeMs = DateTime.now().difference(loadStart).inMilliseconds.toDouble();
+    final modelData = modelBytes.buffer.asUint8List(
+      modelBytes.offsetInBytes,
+      modelBytes.lengthInBytes,
+    );
+    session = OrtSession.fromBuffer(modelData, sessionOptions);
+    loadClock.stop();
+    loadTimeMs = loadClock.elapsedMicroseconds / 1000.0;
 
-    // 3. Run 20 inferences (tokenizer placeholder)
-    final timings = <int>[];
-    const inputLen = 64;  // Max sequence length (shape: [1, 64])
+    // Fixed synthetic input: runtime smoke workload, not message tokenization.
+    const inputLen = 64;
+    final inputIds = List<int>.generate(
+      inputLen,
+      (index) => index == 0 ? 101 : (index == inputLen - 1 ? 102 : 0),
+    );
+    final attentionMask = List<int>.filled(inputLen, 1);
 
-    for (int i = 0; i < 20; i++) {
-      // Create input tensors with correct shape [1, 64] for BERT
-      final inputIds = List.generate(inputLen, (i) => i == 0 ? 101 : (i == inputLen - 1 ? 102 : 0));
-      final attnMask = List.filled(inputLen, 1);
+    idsTensor = OrtValueTensor.createTensorWithDataList(inputIds, [1, inputLen]);
+    maskTensor = OrtValueTensor.createTensorWithDataList(attentionMask, [1, inputLen]);
+    final inputs = {
+      'input_ids': idsTensor,
+      'attention_mask': maskTensor,
+    };
+    runOptions = OrtRunOptions();
 
-      // Create Int64 tensors with shape [1, 64]
-      final idsBuffer = Int64List.fromList(inputIds);
-      final maskBuffer = Int64List.fromList(attnMask);
-
-      final idsTensor = OrtTensor.fromInt64List(idsBuffer, [1, inputLen]);
-      final maskTensor = OrtTensor.fromInt64List(maskBuffer, [1, inputLen]);
-
-      final feed = {
-        'input_ids': idsTensor,
-        'attention_mask': maskTensor,
-      };
-
-      final inferStart = DateTime.now();
-      await session.run(feed);
-      timings.add(DateTime.now().difference(inferStart).inMilliseconds);
-
-      // Release tensors
-      idsTensor.close();
-      maskTensor.close();
+    // Warm up the asynchronous inference path; exclude warm-up calls from timing.
+    for (int i = 0; i < 3; i++) {
+      final outputs = await session.runAsync(runOptions, inputs);
+      outputs?.forEach((output) => output?.release());
     }
 
-    inferenceMs = timings.reduce((a, b) => a + b) / timings.length;
+    // Measure 20 ONNX session executions using a monotonic high-resolution clock.
+    final timingsMicros = <int>[];
+    for (int i = 0; i < 20; i++) {
+      final clock = Stopwatch()..start();
+      final outputs = await session.runAsync(runOptions, inputs);
+      clock.stop();
+      timingsMicros.add(clock.elapsedMicroseconds);
+      outputs?.forEach((output) => output?.release());
+    }
 
-    // 4. Read memory AFTER inference (VmHWM = peak, VmRSS = current)
+    inferenceMs = timingsMicros.reduce((a, b) => a + b) /
+        timingsMicros.length /
+        1000.0;
+
     final memory = await _readMemory();
     peakRAMMB = memory['vmhwm'] ?? 0;
     rssMB = memory['vmrss'] ?? 0;
-
-    await session.close();
-    OrtEnv.instance.release();
-
   } catch (e) {
     errorMessage = e.toString();
     errorCount = 1;
-    // Report actual error, not zeros
+  } finally {
+    idsTensor?.release();
+    maskTensor?.release();
+    runOptions?.release();
+    session?.release();
+    sessionOptions?.release();
+    if (environmentInitialized) {
+      OrtEnv.instance.release();
+    }
   }
 
-  // Check pass/fail - all MEASURED values must meet targets
+  // A pass means only that these runtime thresholds were met.
   final pass = modelSizeMB > 0 &&
-               loadTimeMs > 0 &&
-               inferenceMs > 0 &&
-               peakRAMMB > 0 &&
-               modelSizeMB < 150 &&
-               loadTimeMs < 2000 &&
-               inferenceMs < 800 &&
-               peakRAMMB < 600 &&
-               errorCount == 0;
+      loadTimeMs > 0 &&
+      inferenceMs > 0 &&
+      peakRAMMB > 0 &&
+      modelSizeMB < 150 &&
+      loadTimeMs < 2000 &&
+      inferenceMs < 800 &&
+      peakRAMMB < 600 &&
+      errorCount == 0;
 
   return MeasurementResults(
     modelSizeMB: modelSizeMB,
