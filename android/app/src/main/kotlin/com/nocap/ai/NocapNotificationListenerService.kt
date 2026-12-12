@@ -97,7 +97,8 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    internal fun parseJsonArray(json: String?): List<String> {
+    // Internal for testing
+    fun parseJsonArray(json: String?): List<String> {
         // Simple JSON array parsing for package names
         val trimmed = json?.trim() ?: return emptyList()
         if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return emptyList()
@@ -180,7 +181,8 @@ class NocapNotificationListenerService : NotificationListenerService() {
         Log.d(TAG, "Processed notification from $packageName: assessable=$isAssessable, redacted=$isRedacted")
     }
 
-    internal fun buildTextContent(title: String, text: String, bigText: String, summaryText: String): String {
+    // Internal for testing
+    fun buildTextContent(title: String, text: String, bigText: String, summaryText: String): String {
         val builder = StringBuilder()
         if (title.isNotBlank()) builder.append(title).append(" ")
         if (text.isNotBlank()) builder.append(text).append(" ")
@@ -189,7 +191,8 @@ class NocapNotificationListenerService : NotificationListenerService() {
         return builder.toString().trim()
     }
 
-    internal fun isContentRedacted(notification: Notification): Boolean {
+    // Internal for testing
+    fun isContentRedacted(notification: Notification): Boolean {
         // Check if notification content is hidden/redacted
         val extras = notification.extras
         // EXTRA_HIDDEN_CONTENT constant value (API 28+)
