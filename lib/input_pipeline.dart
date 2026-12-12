@@ -51,10 +51,9 @@ String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Collapse runs of whitespace (space, tab, newline, CR, FF, VT) to single space
-  // Using explicit character class to avoid regex engine differences
+  // Collapse runs of whitespace to single space using non-raw string for regex escapes
   final collapsed = noControl.replaceAllMapped(
-    RegExp(r'[ \t\n\r\f\v]+'),
+    RegExp('[ \t\n\r\f\v]+'),
     (match) => ' ',
   );
 
