@@ -8,24 +8,6 @@ if (localPropertiesFile.exists()) {
 
 def flutterRoot = localProperties.getProperty('flutter.sdk')
 
-// If not in local.properties, try to find flutter SDK via flutter executable
-if (flutterRoot == null) {
-    def flutterCmd = System.env.FLUTTER_ROOT ? new File(System.env.FLUTTER_ROOT, 'bin/flutter') : new File('flutter')
-    if (flutterCmd.exists() || System.env.PATH) {
-        // Try to get Flutter SDK path from flutter command
-        def process = ['flutter', 'sdk-path'].execute()
-        process.waitFor()
-        if (process.exitValue() == 0) {
-            flutterRoot = process.in.text.trim()
-        }
-    }
-}
-
-// Fallback to FLUTTER_ROOT env var
-if (flutterRoot == null && System.env.FLUTTER_ROOT) {
-    flutterRoot = System.env.FLUTTER_ROOT
-}
-
 if (flutterRoot == null) {
     throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties file.")
 }
@@ -34,20 +16,5 @@ def includeFlutterScript = new File(flutterRoot, 'packages/flutter_tools/gradle/
 if (includeFlutterScript.exists()) {
     apply from: includeFlutterScript.absolutePath
 } else {
-    // Try alternative locations
-    def altPaths = [
-        new File(flutterRoot, 'flutter_tools/gradle/include_flutter.groovy'),
-        new File(flutterRoot, 'packages/flutter/gradle/include_flutter.groovy')
-    ]
-    def found = false
-    for (def altPath : altPaths) {
-        if (altPath.exists()) {
-            apply from: altPath.absolutePath
-            found = true
-            break
-        }
-    }
-    if (!found) {
-        throw new GradleException("Could not find include_flutter.groovy. Tried: ${includeFlutterScript.absolutePath}, ${altPaths*.absolutePath.join(', ')}")
-    }
+    throw new GradleException("Could not find include_flutter.groovy at ${includeFlutterScript.absolutePath}. Flutter SDK path: ${flutterRoot}")
 }
