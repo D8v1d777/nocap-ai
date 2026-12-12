@@ -47,7 +47,7 @@ class NocapNotificationListenerServiceTest {
         val bigText = "Test big text"
         val summaryText = "Test summary"
 
-        val result = invokePrivateMethod(service, "buildTextContent", title, text, bigText, summaryText) as String
+        val result = service.buildTextContent(title, text, bigText, summaryText)
 
         assertTrue("Should contain title", result.contains(title))
         assertTrue("Should contain text", result.contains(text))
@@ -57,13 +57,13 @@ class NocapNotificationListenerServiceTest {
 
     @Test
     fun `buildTextContent handles empty fields`() {
-        val result = invokePrivateMethod(service, "buildTextContent", "", "", "", "") as String
+        val result = service.buildTextContent("", "", "", "")
         assertEquals("Should be empty", "", result)
     }
 
     @Test
     fun `buildTextContent handles partial fields`() {
-        val result = invokePrivateMethod(service, "buildTextContent", "Title", "", "Big text", "") as String
+        val result = service.buildTextContent("Title", "", "Big text", "")
         assertTrue("Should contain title", result.contains("Title"))
         assertTrue("Should contain bigText", result.contains("Big text"))
         // "text" appears as substring of "Big text" - check for the exact field value that was empty
@@ -77,7 +77,7 @@ class NocapNotificationListenerServiceTest {
             .setContentText("Text")
             .build()
 
-        val result = invokePrivateMethod(service, "isContentRedacted", notification) as Boolean
+        val result = service.isContentRedacted(notification)
         assertFalse("Normal notification should not be redacted", result)
     }
 
@@ -91,7 +91,7 @@ class NocapNotificationListenerServiceTest {
         val extras = notification.extras
         extras.putBoolean("android.hiddenContent", true)
 
-        val result = invokePrivateMethod(service, "isContentRedacted", notification) as Boolean
+        val result = service.isContentRedacted(notification)
         assertTrue("Should detect hidden content extra", result)
     }
 
@@ -105,14 +105,14 @@ class NocapNotificationListenerServiceTest {
         // Use string constant since Notification.EXTRA_HIDDEN_CONTENT is API 29+
         extras.putBoolean("android.hiddenContent", true)
 
-        val result = invokePrivateMethod(service, "isContentRedacted", notification) as Boolean
+        val result = service.isContentRedacted(notification)
         assertTrue("Should detect EXTRA_HIDDEN_CONTENT", result)
     }
 
     @Test
     fun `parseJsonArray parses valid package list`() {
         val json = "[\"com.whatsapp\", \"com.google.android.apps.messaging\", \"com.android.mms\"]"
-        val result = invokePrivateMethod(service, "parseJsonArray", json) as List<String>
+        val result = service.parseJsonArray(json)
 
         assertEquals(3, result.size)
         assertTrue(result.contains("com.whatsapp"))
@@ -122,23 +122,23 @@ class NocapNotificationListenerServiceTest {
 
     @Test
     fun `parseJsonArray returns empty for empty array`() {
-        val result = invokePrivateMethod(service, "parseJsonArray", "[]") as List<String>
+        val result = service.parseJsonArray("[]")
         assertTrue("Empty array should return empty list", result.isEmpty())
     }
 
     @Test
     fun `parseJsonArray returns empty for malformed JSON`() {
-        val result = invokePrivateMethod(service, "parseJsonArray", "not json") as List<String>
+        val result = service.parseJsonArray("not json")
         assertTrue("Malformed JSON should return empty list", result.isEmpty())
 
-        val result2 = invokePrivateMethod(service, "parseJsonArray", "[invalid") as List<String>
+        val result2 = service.parseJsonArray("[invalid")
         assertTrue("Incomplete JSON should return empty list", result2.isEmpty())
     }
 
     @Test
     fun `parseJsonArray handles whitespace and quotes`() {
         val json = "[ \"com.test\" , \"com.example\" ]"
-        val result = invokePrivateMethod(service, "parseJsonArray", json) as List<String>
+        val result = service.parseJsonArray(json)
 
         assertEquals(2, result.size)
         assertTrue(result.contains("com.test"))
@@ -178,40 +178,34 @@ class NocapNotificationListenerServiceTest {
     fun `deduplication logic works correctly`() {
         service.setEnabledPackages(listOf("com.whatsapp"))
 
-        // Test deduplication by calling the private method directly
+        // Test deduplication by accessing the internal lastProcessed map
         val dedupKey = "com.whatsapp:1:12345"
         val lastProcessedField = NocapNotificationListenerService::class.java.getDeclaredField("lastProcessed")
         lastProcessedField.isAccessible = true
         val lastProcessed = lastProcessedField.get(service) as java.util.concurrent.ConcurrentHashMap<String, Long>
-
-        // First call - should not be deduplicated
-        val now = System.currentTimeMillis()
-        lastProcessed.clear()
         val dedupWindowMs = 2000L
 
-        // Simulate first notification
+        // Simulate: first notification was processed 3 seconds ago (outside window)
+        val pastTime = System.currentTimeMillis() - 3000
+        lastProcessed[dedupKey] = pastTime
+
+        // Now check if a new notification would be deduplicated
+        val now = System.currentTimeMillis()
+        val lastTime = lastProcessed[dedupKey] ?: 0L
+        val shouldDedup = now - lastTime < dedupWindowMs
+        assertFalse("Notification after window should not be deduplicated", shouldDedup)
+
+        // Simulate: notification just processed (within window)
         lastProcessed[dedupKey] = now
-        val lastTime1 = lastProcessed[dedupKey] ?: 0L
-        val shouldDedup1 = now - lastTime1 < dedupWindowMs
-        assertFalse("First notification should not be deduplicated", shouldDedup1)
-
-        // Simulate second notification immediately (within window)
-        val now2 = System.currentTimeMillis()
         val lastTime2 = lastProcessed[dedupKey] ?: 0L
-        val shouldDedup2 = now2 - lastTime2 < dedupWindowMs
-        assertTrue("Second notification within window should be deduplicated", shouldDedup2)
+        val shouldDedup2 = now - lastTime2 < dedupWindowMs
+        assertTrue("Notification within window should be deduplicated", shouldDedup2)
 
-        // Simulate third notification after window
+        // Simulate: notification processed 3 seconds ago again
         Thread.sleep(2100) // Wait for dedup window to pass
         val now3 = System.currentTimeMillis()
         val lastTime3 = lastProcessed[dedupKey] ?: 0L
         val shouldDedup3 = now3 - lastTime3 < dedupWindowMs
-        assertFalse("Third notification after window should not be deduplicated", shouldDedup3)
-    }
-
-    private fun invokePrivateMethod(target: Any, methodName: String, vararg args: Any): Any? {
-        val method = target.javaClass.getDeclaredMethod(methodName, *args.map { it.javaClass }.toTypedArray())
-        method.isAccessible = true
-        return method.invoke(target, *args)
+        assertFalse("Notification after window should not be deduplicated", shouldDedup3)
     }
 }
