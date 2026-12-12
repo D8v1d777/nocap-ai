@@ -8,6 +8,8 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.android.controller.ServiceController
 import java.lang.reflect.Field
 
 /**
@@ -26,13 +28,15 @@ class NocapNotificationListenerServiceTest {
 
     private lateinit var service: NocapNotificationListenerService
     private lateinit var context: Context
+    private lateinit var serviceController: ServiceController<NocapNotificationListenerService>
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext<Context>()
-        // Create service instance directly - helper methods don't need full service lifecycle
-        service = NocapNotificationListenerService()
-        // Initialize internal state by calling onCreate
+        // Use Robolectric's ServiceController to properly create the service with Context
+        serviceController = Robolectric.buildService(NocapNotificationListenerService::class.java)
+        service = serviceController.create().get()
+        // Manually call onCreate since the service isn't started by the system
         service.onCreate()
     }
 
