@@ -67,11 +67,26 @@ String normalizeText(String text) {
       .replaceAll('\r', ' ');
 
   // Step 3: Collapse multiple spaces to single space
-  // Split on space, filter empty strings, join with single space
-  // This avoids regex and manual loop issues across Dart versions/platforms
-  result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
+  // Manual single-pass iteration - most reliable across all Dart versions/platforms
+  final collapsed = StringBuffer();
+  int i = 0;
+  while (i < result.length) {
+    final code = result.codeUnitAt(i);
+    if (code == 0x20) { // space character
+      collapsed.writeCharCode(code);
+      // Skip all consecutive spaces
+      i++;
+      while (i < result.length && result.codeUnitAt(i) == 0x20) {
+        i++;
+      }
+    } else {
+      collapsed.writeCharCode(code);
+      i++;
+    }
+  }
+  result = collapsed.toString();
 
-  // Step 4: Trim leading/trailing spaces (defensive, split/join should handle this)
+  // Step 4: Trim leading/trailing spaces
   return result.trim();
 }
 
