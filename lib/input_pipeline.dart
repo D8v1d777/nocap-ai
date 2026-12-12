@@ -48,10 +48,26 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
-  return text
-      .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
-      .replaceAll(RegExp(r'[ \t\n\r\f\v]+'), ' ') // Collapse ASCII whitespace to single space
-      .trim();
+  // Remove control characters
+  final noControl = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
+
+  // Collapse whitespace manually to avoid regex issues in CI
+  final buffer = StringBuffer();
+  bool inWhitespace = false;
+  for (final char in noControl.codeUnits) {
+    // Check if whitespace (space, tab, newline, carriage return, form feed, vertical tab)
+    if (char == 0x20 || char == 0x09 || char == 0x0A || char == 0x0D || char == 0x0C || char == 0x0B) {
+      if (!inWhitespace) {
+        buffer.writeCharCode(0x20); // Write single space
+        inWhitespace = true;
+      }
+    } else {
+      buffer.writeCharCode(char);
+      inWhitespace = false;
+    }
+  }
+
+  return buffer.toString().trim();
 }
 
 /// Simple language detection based on script
