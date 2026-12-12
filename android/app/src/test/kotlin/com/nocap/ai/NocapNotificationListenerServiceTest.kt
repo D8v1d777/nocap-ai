@@ -72,7 +72,8 @@ class NocapNotificationListenerServiceTest {
 
     @Test
     fun `isContentRedacted returns false for normal notification`() {
-        val notification = Notification.Builder(context, "test")
+        // Use single-arg constructor (API 1+) instead of two-arg (API 26+)
+        val notification = Notification.Builder(context)
             .setContentTitle("Title")
             .setContentText("Text")
             .build()
@@ -83,7 +84,7 @@ class NocapNotificationListenerServiceTest {
 
     @Test
     fun `isContentRedacted detects hidden content extra`() {
-        val notification = Notification.Builder(context, "test")
+        val notification = Notification.Builder(context)
             .setContentTitle("Title")
             .setContentText("Text")
             .build()
@@ -97,7 +98,7 @@ class NocapNotificationListenerServiceTest {
 
     @Test
     fun `isContentRedacted detects EXTRA_HIDDEN_CONTENT constant`() {
-        val notification = Notification.Builder(context, "test")
+        val notification = Notification.Builder(context)
             .setContentTitle("Title")
             .setContentText("Text")
             .build()
