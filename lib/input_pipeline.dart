@@ -50,7 +50,7 @@ class ProcessedInput {
 String normalizeText(String text) {
   return text
       .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
-      .replaceAll(RegExp(r'\s+'), ' ') // Collapse all whitespace (incl. Unicode) to single space
+      .replaceAll(RegExp(r'[ \t\n\r\f\v]+'), ' ') // Collapse ASCII whitespace to single space
       .trim();
 }
 
