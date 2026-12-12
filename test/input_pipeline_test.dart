@@ -80,9 +80,9 @@ void main() {
     });
 
     test('handles mixed scripts - prefers dominant', () {
-      // Mostly English with some Hindi
+      // Mostly English with some Hindi (Devanagari ~33% < 40% threshold)
       expect(detectLanguage('Hello नमस्ते world'), equals('en'));
-      // Mostly Hindi with some English
+      // Mostly Hindi with some English (Devanagari > 40% threshold)
       expect(detectLanguage('नमस्ते hello दुनिया'), equals('hi'));
     });
 

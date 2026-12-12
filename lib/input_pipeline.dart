@@ -27,13 +27,30 @@ class ProcessedInput {
   @override
   String toString() =>
       'ProcessedInput(source=$source, lang=$detectedLanguage, len=${text.length})';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProcessedInput &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          source == other.source &&
+          detectedLanguage == other.detectedLanguage &&
+          originalText == other.originalText;
+
+  @override
+  int get hashCode =>
+      text.hashCode ^
+      source.hashCode ^
+      detectedLanguage.hashCode ^
+      originalText.hashCode;
 }
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
   return text
       .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
-      .replaceAll(RegExp(r'\s+'), ' ') // Multiple whitespace
+      .replaceAll(RegExp(r'[\s   -     　]+'), ' ') // Multiple whitespace (including Unicode)
       .trim();
 }
 
@@ -61,9 +78,11 @@ String detectLanguage(String text) {
   final total = devanagari + telugu + bengali + latin;
   if (total == 0) return 'en';
 
-  if (devanagari > total * 0.3) return 'hi';
-  if (telugu > total * 0.3) return 'te';
-  if (bengali > total * 0.3) return 'bn';
+  // Use 40% threshold to avoid misclassifying code-mixed text
+  // Default to English (Latin script) for mixed/ambiguous content
+  if (devanagari > total * 0.4) return 'hi';
+  if (telugu > total * 0.4) return 'te';
+  if (bengali > total * 0.4) return 'bn';
   return 'en';
 }
 
