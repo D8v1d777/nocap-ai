@@ -1,16 +1,18 @@
 package com.nocap.ai
 
+import android.app.Notification
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
+import android.service.notification.RankingMap
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -73,9 +75,9 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification, reason: Int) {
+    override fun onNotificationRemoved(sbn: StatusBarNotification?, reason: Int) {
         // Could track removals for deduplication cleanup
-        Log.d(TAG, "Notification removed: ${sbn.packageName} reason=$reason")
+        sbn?.let { Log.d(TAG, "Notification removed: ${it.packageName} reason=$reason") }
     }
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
@@ -187,13 +189,13 @@ class NocapNotificationListenerService : NotificationListenerService() {
 
     private fun isContentRedacted(notification: Notification): Boolean {
         // Check if notification content is hidden/redacted
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return notification.isShowingBadge && notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false)
-        }
-        // Check for common redaction indicators
         val extras = notification.extras
-        return extras.getBoolean(Notification.EXTRA_HIDDEN_CONTENT, false) ||
-               extras.getBoolean("android.hiddenContent", false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // EXTRA_HIDDEN_CONTENT indicates redacted content on Android P+
+            return extras.getBoolean(Notification.EXTRA_HIDDEN_CONTENT, false)
+        }
+        // Check for common redaction indicators on older versions
+        return extras.getBoolean("android.hiddenContent", false)
     }
 
     private fun cleanupDedupCache(now: Long) {
