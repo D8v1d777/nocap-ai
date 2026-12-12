@@ -66,9 +66,24 @@ String normalizeText(String text) {
       .replaceAll('\f', ' ')
       .replaceAll('\r', ' ');
 
-  // Step 3: Collapse multiple regular spaces (ASCII 0x20) to single space using regex
-  // Using ' +' (one or more spaces) instead of \s+ to avoid Unicode issues in CI Dart regex
-  result = result.replaceAll(RegExp(r' +'), ' ');
+  // Step 3: Collapse multiple regular spaces (ASCII 0x20) to single space
+  // Using manual loop to avoid regex engine differences across Dart versions/platforms
+  final collapsed = StringBuffer();
+  bool lastWasSpace = false;
+  for (int i = 0; i < result.length; i++) {
+    final code = result.codeUnitAt(i);
+    if (code == 0x20) { // space character
+      if (!lastWasSpace) {
+        collapsed.writeCharCode(code);
+        lastWasSpace = true;
+      }
+      // Skip consecutive spaces
+    } else {
+      collapsed.writeCharCode(code);
+      lastWasSpace = false;
+    }
+  }
+  result = collapsed.toString();
 
   // Step 4: Trim leading/trailing spaces
   return result.trim();
