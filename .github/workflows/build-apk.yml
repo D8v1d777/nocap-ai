@@ -139,7 +139,7 @@ jobs:
 
     - name: Get Flutter SDK path
       id: flutter-sdk
-      run: echo "sdk-path=$(flutter sdk-path)" >> $GITHUB_OUTPUT
+      run: echo "sdk-path=$(flutter sdk-path | tr -d '═║╔╗╚╝╠╣╦╩╬')" >> $GITHUB_OUTPUT
 
     - name: Create local.properties with Flutter SDK path
       run: echo "flutter.sdk=${{ steps.flutter-sdk.outputs.sdk-path }}" > android/local.properties
