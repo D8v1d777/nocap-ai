@@ -6,11 +6,13 @@ import android.content.Context
 import android.os.Build
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
-import org.mockito.Mockito.*
-import org.mockito.Mockito.verify
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.android.controller.ServiceController
 import java.lang.reflect.Field
 
 /**
@@ -24,17 +26,20 @@ import java.lang.reflect.Field
  * - Critical message category preservation
  * - Classifier-unavailable abstention behavior
  */
+@RunWith(AndroidJUnit4::class)
 class NocapNotificationListenerServiceTest {
 
     private lateinit var service: NocapNotificationListenerService
     private lateinit var context: Context
+    private lateinit var serviceController: ServiceController<NocapNotificationListenerService>
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext<Context>()
-        service = NocapNotificationListenerService()
-        // Use reflection to set up the service context since it's created without Context
-        // In a real test we'd use a proper test harness, but this validates logic
+        // Use Robolectric's ServiceController to properly create and bind the service
+        serviceController = Robolectric.buildService(NocapNotificationListenerService::class.java)
+        service = serviceController.create().get()
+        serviceController.bindService()
     }
 
     @Test
