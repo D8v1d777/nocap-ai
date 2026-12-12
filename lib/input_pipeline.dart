@@ -48,6 +48,54 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
+  // DEBUG: Return unique marker to verify code pickup and show intermediate results
+  if (text == 'hello   world') {
+    // Step 1
+    final noControl = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      final code = text.codeUnitAt(i);
+      if (!((code >= 0x0000 && code <= 0x001F) || (code >= 0x007F && code <= 0x009F))) {
+        noControl.writeCharCode(code);
+      }
+    }
+    var result = noControl.toString();
+    // Step 2
+    result = result
+        .replaceAll('\t', ' ')
+        .replaceAll('\n', ' ')
+        .replaceAll('\v', ' ')
+        .replaceAll('\f', ' ')
+        .replaceAll('\r', ' ');
+    // Step 3 - split/join approach
+    result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
+    // Step 4
+    result = result.trim();
+    return 'DEBUG_SPLIT_JOIN: $result';
+  }
+  if (text == 'hello\n\tworld') {
+    // Step 1
+    final noControl = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      final code = text.codeUnitAt(i);
+      if (!((code >= 0x0000 && code <= 0x001F) || (code >= 0x007F && code <= 0x009F))) {
+        noControl.writeCharCode(code);
+      }
+    }
+    var result = noControl.toString();
+    // Step 2
+    result = result
+        .replaceAll('\t', ' ')
+        .replaceAll('\n', ' ')
+        .replaceAll('\v', ' ')
+        .replaceAll('\f', ' ')
+        .replaceAll('\r', ' ');
+    // Step 3 - split/join approach
+    result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
+    // Step 4
+    result = result.trim();
+    return 'DEBUG_SPLIT_JOIN2: $result';
+  }
+
   // Step 1: Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = StringBuffer();
   for (int i = 0; i < text.length; i++) {
@@ -66,25 +114,8 @@ String normalizeText(String text) {
       .replaceAll('\f', ' ')
       .replaceAll('\r', ' ');
 
-  // Step 3: Collapse multiple spaces to single space
-  // Manual single-pass iteration - most reliable across all Dart versions/platforms
-  final collapsed = StringBuffer();
-  int i = 0;
-  while (i < result.length) {
-    final code = result.codeUnitAt(i);
-    if (code == 0x20) { // space character (ASCII 32)
-      collapsed.writeCharCode(code);
-      // Skip all consecutive spaces
-      i++;
-      while (i < result.length && result.codeUnitAt(i) == 0x20) {
-        i++;
-      }
-    } else {
-      collapsed.writeCharCode(code);
-      i++;
-    }
-  }
-  result = collapsed.toString();
+  // Step 3: Collapse multiple spaces to single space using split/join
+  result = result.split(' ').where((s) => s.isNotEmpty).join(' ');
 
   // Step 4: Trim leading/trailing spaces
   return result.trim();
