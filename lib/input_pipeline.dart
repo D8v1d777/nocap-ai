@@ -48,8 +48,53 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
-  // DEBUG VERSION - returns fixed string to verify CI picks up changes
-  return 'DEBUG_CI_VERSION_2026_12_12_V3';
+  // Step 1: Remove control characters (U+0000-U+001F, U+007F-U+009F)
+  // Using simple loop to avoid regex
+  final noControl = StringBuffer();
+  for (int i = 0; i < text.length; i++) {
+    final code = text.codeUnitAt(i);
+    if (!((code >= 0x0000 && code <= 0x001F) || (code >= 0x007F && code <= 0x009F))) {
+      noControl.writeCharCode(code);
+    }
+  }
+  var result = noControl.toString();
+
+  // Step 2: Replace all common whitespace characters with regular space
+  // Using string literals (not regex) for maximum reliability
+  result = result
+      .replaceAll('\u0009', ' ') // \t
+      .replaceAll('\u000A', ' ') // \n
+      .replaceAll('\u000B', ' ') // \v
+      .replaceAll('\u000C', ' ') // \f
+      .replaceAll('\u000D', ' ') // \r
+      .replaceAll('\u0085', ' ') // NEL
+      .replaceAll(' ', ' ') // NBSP
+      .replaceAll(' ', ' ') // Ogham space mark
+      .replaceAll(' ', ' ') // En quad
+      .replaceAll(' ', ' ') // Em quad
+      .replaceAll(' ', ' ') // En space
+      .replaceAll(' ', ' ') // Em space
+      .replaceAll(' ', ' ') // Three-per-em space
+      .replaceAll(' ', ' ') // Four-per-em space
+      .replaceAll(' ', ' ') // Six-per-em space
+      .replaceAll(' ', ' ') // Figure space
+      .replaceAll(' ', ' ') // Punctuation space
+      .replaceAll(' ', ' ') // Thin space
+      .replaceAll(' ', ' ') // Hair space
+      .replaceAll(' ', ' ') // Line separator
+      .replaceAll(' ', ' ') // Paragraph separator
+      .replaceAll(' ', ' ') // Narrow NBSP
+      .replaceAll(' ', ' ') // Medium mathematical space
+      .replaceAll('　', ' '); // Ideographic space
+
+  // Step 3: Collapse multiple spaces to single space
+  // Use simple loop to avoid regex
+  while (result.contains('  ')) {
+    result = result.replaceAll('  ', ' ');
+  }
+
+  // Step 4: Trim leading/trailing spaces
+  return result.trim();
 }
 
 /// Simple language detection based on script
