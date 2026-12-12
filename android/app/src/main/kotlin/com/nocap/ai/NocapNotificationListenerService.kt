@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
-import android.service.notification.RankingMap
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
@@ -58,8 +57,10 @@ class NocapNotificationListenerService : NotificationListenerService() {
         isBound = true
         Log.d(TAG, "Notification listener connected")
 
-        // Request rebind to get current notifications if needed
-        requestRebind()
+        // Request rebind to get current notifications if needed (API 24+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            requestRebind()
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -75,12 +76,12 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?, reason: Int) {
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         // Could track removals for deduplication cleanup
-        sbn?.let { Log.d(TAG, "Notification removed: ${it.packageName} reason=$reason") }
+        sbn?.let { Log.d(TAG, "Notification removed: ${it.packageName}") }
     }
 
-    override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
+    override fun onNotificationRankingUpdate(rankingMap: Any?) {
         // Ranking updates don't contain new content
     }
 
@@ -156,7 +157,7 @@ class NocapNotificationListenerService : NotificationListenerService() {
         }
 
         // Create notification data for Flutter
-        val notificationData = mapOf(
+        val notificationData: MutableMap<String, Any> = mutableMapOf(
             "packageName" to packageName,
             "notificationId" to sbn.id,
             "postTime" to sbn.postTime,
@@ -169,7 +170,7 @@ class NocapNotificationListenerService : NotificationListenerService() {
             "isRedacted" to isRedacted,
             "isOngoing" to isOngoing,
             "isGroupSummary" to isGroupSummary,
-            "category" to notification.category ?: ""
+            "category" to (notification.category ?: "")
         )
 
         // Forward to Flutter via MethodChannel
@@ -190,8 +191,8 @@ class NocapNotificationListenerService : NotificationListenerService() {
     private fun isContentRedacted(notification: Notification): Boolean {
         // Check if notification content is hidden/redacted
         val extras = notification.extras
+        // EXTRA_HIDDEN_CONTENT is available API 28+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            // EXTRA_HIDDEN_CONTENT indicates redacted content on Android P+
             return extras.getBoolean(Notification.EXTRA_HIDDEN_CONTENT, false)
         }
         // Check for common redaction indicators on older versions
