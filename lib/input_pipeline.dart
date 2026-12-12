@@ -1,5 +1,6 @@
 library input_pipeline;
 
+import 'dart:io';
 import 'package:flutter/services.dart';
 
 /// Input source type
@@ -28,14 +29,53 @@ class ProcessedInput {
       'ProcessedInput(source=$source, lang=$detectedLanguage, len=${text.length})';
 }
 
+/// Normalize text (trim, fix spacing, remove control chars)
+String normalizeText(String text) {
+  return text
+      .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
+      .replaceAll(RegExp(r'\s+'), ' ') // Multiple whitespace
+      .trim();
+}
+
+/// Simple language detection based on script
+String detectLanguage(String text) {
+  if (text.isEmpty) return 'en';
+
+  int devanagari = 0;
+  int telugu = 0;
+  int bengali = 0;
+  int latin = 0;
+
+  for (final codeUnit in text.codeUnits) {
+    if (codeUnit >= 0x0900 && codeUnit <= 0x097F) {
+      devanagari++;
+    } else if (codeUnit >= 0x0C00 && codeUnit <= 0x0C7F) {
+      telugu++;
+    } else if (codeUnit >= 0x0980 && codeUnit <= 0x09FF) {
+      bengali++;
+    } else if (codeUnit >= 0x0020 && codeUnit <= 0x007E) {
+      latin++;
+    }
+  }
+
+  final total = devanagari + telugu + bengali + latin;
+  if (total == 0) return 'en';
+
+  if (devanagari > total * 0.3) return 'hi';
+  if (telugu > total * 0.3) return 'te';
+  if (bengali > total * 0.3) return 'bn';
+  return 'en';
+}
+
 /// Input pipeline - handles text from paste, share sheet, and OCR
 class InputPipeline {
-  static const MethodChannel _channel = MethodChannel('nocap_ai/input');
+  static const MethodChannel _inputChannel = MethodChannel('nocap_ai/input');
+  static const MethodChannel _ocrChannel = MethodChannel('nocap_ai/ocr');
 
   /// Process pasted text
   static Future<ProcessedInput> processPaste(String text) async {
-    final normalized = _normalizeText(text);
-    final language = _detectLanguage(normalized);
+    final normalized = normalizeText(text);
+    final language = detectLanguage(normalized);
     return ProcessedInput(
       text: normalized,
       source: InputSource.paste,
@@ -45,8 +85,8 @@ class InputPipeline {
 
   /// Process text from share intent
   static Future<ProcessedInput> processShare(String text) async {
-    final normalized = _normalizeText(text);
-    final language = _detectLanguage(normalized);
+    final normalized = normalizeText(text);
+    final language = detectLanguage(normalized);
     return ProcessedInput(
       text: normalized,
       source: InputSource.share,
@@ -54,11 +94,17 @@ class InputPipeline {
     );
   }
 
-  /// Process screenshot via OCR
-  static Future<ProcessedInput> processScreenshot(String imagePath) async {
+  /// Process screenshot via OCR - pick image from gallery and extract text
+  static Future<ProcessedInput> processScreenshot() async {
     try {
-      // Call native OCR implementation
-      final result = await _channel.invokeMethod('extractText', {
+      // Pick image using native image picker
+      final imagePath = await _pickImageForOcr();
+      if (imagePath == null) {
+        throw Exception('No image selected');
+      }
+
+      // Extract text using OCR
+      final result = await _ocrChannel.invokeMethod('extractText', {
         'imagePath': imagePath,
       });
 
@@ -67,8 +113,8 @@ class InputPipeline {
       }
 
       final rawText = result.toString();
-      final normalized = _normalizeText(rawText);
-      final language = _detectLanguage(normalized);
+      final normalized = normalizeText(rawText);
+      final language = detectLanguage(normalized);
 
       return ProcessedInput(
         text: normalized,
@@ -81,48 +127,20 @@ class InputPipeline {
     }
   }
 
-  /// Normalize text (trim, fix spacing, remove control chars)
-  static String _normalizeText(String text) {
-    return text
-        .replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '') // Control chars
-        .replaceAll(RegExp(r'\s+'), ' ') // Multiple whitespace
-        .trim();
-  }
-
-  /// Simple language detection based on script
-  static String _detectLanguage(String text) {
-    if (text.isEmpty) return 'en';
-
-    int devanagari = 0;
-    int telugu = 0;
-    int bengali = 0;
-    int latin = 0;
-
-    for (final codeUnit in text.codeUnits) {
-      if (codeUnit >= 0x0900 && codeUnit <= 0x097F) {
-        devanagari++;
-      } else if (codeUnit >= 0x0C00 && codeUnit <= 0x0C7F) {
-        telugu++;
-      } else if (codeUnit >= 0x0980 && codeUnit <= 0x09FF) {
-        bengali++;
-      } else if (codeUnit >= 0x0020 && codeUnit <= 0x007E) {
-        latin++;
-      }
+  /// Pick image for OCR using native image picker
+  static Future<String?> _pickImageForOcr() async {
+    try {
+      final result = await _inputChannel.invokeMethod('pickImageForOcr');
+      return result as String?;
+    } catch (_) {
+      return null;
     }
-
-    final total = devanagari + telugu + bengali + latin;
-    if (total == 0) return 'en';
-
-    if (devanagari > total * 0.3) return 'hi';
-    if (telugu > total * 0.3) return 'te';
-    if (bengali > total * 0.3) return 'bn';
-    return 'en';
   }
 
   /// Check if share intent is available (Android)
   static Future<bool> hasShareIntent() async {
     try {
-      final result = await _channel.invokeMethod('hasShareIntent');
+      final result = await _inputChannel.invokeMethod('hasShareIntent');
       return result == true;
     } catch (_) {
       return false;
@@ -132,7 +150,7 @@ class InputPipeline {
   /// Get shared text from intent (Android)
   static Future<String?> getSharedText() async {
     try {
-      final result = await _channel.invokeMethod('getSharedText');
+      final result = await _inputChannel.invokeMethod('getSharedText');
       return result as String?;
     } catch (_) {
       return null;
@@ -172,7 +190,7 @@ class OCRService {
       final result = await _channel.invokeMethod('getSupportedLanguages');
       return (result as List).cast<String>();
     } catch (_) {
-      return ['en', 'hi', 'te', 'bn'];
+      return ['en', 'hi', 'te', 'bn', 'bn_en'];
     }
   }
 }
