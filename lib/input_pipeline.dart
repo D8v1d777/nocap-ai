@@ -1,6 +1,6 @@
 library input_pipeline;
 
-import "dart:io";
+import 'dart:io';
 import 'package:flutter/services.dart';
 
 /// Input source type
@@ -49,7 +49,7 @@ class ProcessedInput {
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
-  var result = text.replaceAll(RegExp(r'[\x0000-\x001F\x007F-\x009F]'), '');
+  var result = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
   // Collapse all Unicode whitespace to single space
   // Using \s+ regex for standard whitespace
