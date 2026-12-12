@@ -132,7 +132,7 @@ class MainActivity: FlutterActivity() {
                 val notificationData = intent.getBundleExtra("notificationData")
                 if (notificationData != null && eventSink != null) {
                     // Convert Bundle to Map for Flutter
-                    val map = mutableMapOf<String, Any>()
+                    val map = mutableMapOf<String, Any?>()
                     for (key in notificationData.keySet()) {
                         map[key] = notificationData.get(key)
                     }
