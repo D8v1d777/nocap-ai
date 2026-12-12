@@ -48,11 +48,6 @@ class ProcessedInput {
 
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
-  // DEBUG: Return unique marker to verify code pickup
-  if (text == 'hello   world' || text == 'hello\n\tworld') {
-    return 'CI_VERSION_WHILE_LOOP_2026_12_12_V3';
-  }
-
   // Step 1: Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = StringBuffer();
   for (int i = 0; i < text.length; i++) {
