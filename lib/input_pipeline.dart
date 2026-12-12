@@ -49,7 +49,6 @@ class ProcessedInput {
 /// Normalize text (trim, fix spacing, remove control chars)
 String normalizeText(String text) {
   // Step 1: Remove control characters (U+0000-U+001F, U+007F-U+009F)
-  // Using simple loop to avoid regex
   final noControl = StringBuffer();
   for (int i = 0; i < text.length; i++) {
     final code = text.codeUnitAt(i);
@@ -60,7 +59,6 @@ String normalizeText(String text) {
   var result = noControl.toString();
 
   // Step 2: Replace all common whitespace characters with regular space
-  // Using string literals (not regex) for maximum reliability
   result = result
       .replaceAll('\u0009', ' ') // \t
       .replaceAll('\u000A', ' ') // \n
@@ -87,11 +85,23 @@ String normalizeText(String text) {
       .replaceAll(' ', ' ') // Medium mathematical space
       .replaceAll('　', ' '); // Ideographic space
 
-  // Step 3: Collapse multiple spaces to single space
-  // Use simple loop to avoid regex
-  while (result.contains('  ')) {
-    result = result.replaceAll('  ', ' ');
+  // Step 3: Collapse multiple spaces to single space using explicit single pass
+  // This avoids any replaceAll/while loop issues
+  final buffer = StringBuffer();
+  bool lastWasSpace = false;
+  for (int i = 0; i < result.length; i++) {
+    final char = result[i];
+    if (char == ' ') {
+      if (!lastWasSpace) {
+        buffer.write(' ');
+        lastWasSpace = true;
+      }
+    } else {
+      buffer.write(char);
+      lastWasSpace = false;
+    }
   }
+  result = buffer.toString();
 
   // Step 4: Trim leading/trailing spaces
   return result.trim();
