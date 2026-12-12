@@ -7,13 +7,34 @@ if (localPropertiesFile.exists()) {
 }
 
 def flutterRoot = localProperties.getProperty('flutter.sdk')
+
+// If not in local.properties, try to find flutter executable and derive SDK root
 if (flutterRoot == null) {
-    throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties file.")
+    def flutterExecutable = System.env.FLUTTER_ROOT ? new File(System.env.FLUTTER_ROOT, 'bin/flutter') : null
+    if (flutterExecutable != null && flutterExecutable.exists()) {
+        flutterRoot = System.env.FLUTTER_ROOT
+    }
 }
 
-def flutterProjectRoot = rootProject.projectDir.parentFile.toPath()
+if (flutterRoot == null) {
+    throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties file or set FLUTTER_ROOT environment variable.")
+}
 
-def include_flutter = new File(flutterProjectRoot.toFile(), '.flutter-plugins')
-if (include_flutter.exists()) {
-    apply from: "$flutterRoot/packages/flutter_tools/gradle/include_flutter.groovy"
+def includeFlutterScript = new File(flutterRoot, 'packages/flutter_tools/gradle/include_flutter.groovy')
+if (includeFlutterScript.exists()) {
+    apply from: includeFlutterScript.absolutePath
+} else {
+    // Fallback: try to find flutter executable and get SDK root from it
+    def flutterCmd = System.env.FLUTTER_ROOT ? new File(System.env.FLUTTER_ROOT, 'bin/flutter') : new File('flutter')
+    if (flutterCmd.exists()) {
+        def flutterSdkFromCmd = flutterCmd.absoluteFile.parentFile.parentFile.absolutePath
+        def altIncludeFlutter = new File(flutterSdkFromCmd, 'packages/flutter_tools/gradle/include_flutter.groovy')
+        if (altIncludeFlutter.exists()) {
+            apply from: altIncludeFlutter.absolutePath
+        } else {
+            throw new GradleException("Could not find include_flutter.groovy at ${includeFlutterScript.absolutePath} or ${altIncludeFlutter.absolutePath}")
+        }
+    } else {
+        throw new GradleException("Could not find include_flutter.groovy at ${includeFlutterScript.absolutePath} and flutter executable not available")
+    }
 }
