@@ -47,18 +47,30 @@ class ProcessedInput {
 }
 
 /// Normalize text (trim, fix spacing, remove control chars)
+// VERSION: 2026-12-12-manual-loop-v1
 String normalizeText(String text) {
   // Remove control characters (U+0000-U+001F, U+007F-U+009F)
   final noControl = text.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F]'), '');
 
-  // Collapse runs of whitespace to single space using non-raw string for regex escapes
-  final collapsed = noControl.replaceAllMapped(
-    RegExp('[ \t\n\r\f\v]+'),
-    (match) => ' ',
-  );
+  // Manually collapse whitespace (space, tab, newline, CR, FF, VT) to single space
+  final buffer = StringBuffer();
+  bool inWhitespace = false;
+  for (int i = 0; i < noControl.length; i++) {
+    final codeUnit = noControl.codeUnitAt(i);
+    // Check if whitespace: space(0x20), tab(0x09), newline(0x0A), CR(0x0D), FF(0x0C), VT(0x0B)
+    if (codeUnit == 0x20 || codeUnit == 0x09 || codeUnit == 0x0A || codeUnit == 0x0D || codeUnit == 0x0C || codeUnit == 0x0B) {
+      if (!inWhitespace) {
+        buffer.writeCharCode(0x20); // Write single space
+        inWhitespace = true;
+      }
+    } else {
+      buffer.writeCharCode(codeUnit);
+      inWhitespace = false;
+    }
+  }
 
   // Trim leading/trailing spaces
-  return collapsed.trim();
+  return buffer.toString().trim();
 }
 
 /// Simple language detection based on script
