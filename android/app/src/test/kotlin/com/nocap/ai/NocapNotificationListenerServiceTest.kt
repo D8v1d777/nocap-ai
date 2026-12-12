@@ -276,23 +276,21 @@ class NocapNotificationListenerServiceTest {
         notification: Notification,
         postTime: Long = System.currentTimeMillis()
     ): StatusBarNotification {
-        val componentName = ComponentName(packageName, "$packageName.MainActivity")
-        // Use the constructor available in Robolectric/API 23:
-        // StatusBarNotification(String pkg, String tag, int id, ComponentName componentName, int userId, long postTime, Notification notification, UserHandle user, int overrideGroupKey, String overrideGroupKey, int ranking)
-        // Simplified for test: use the constructor with notification
+        // StatusBarNotification constructor (API 23):
+        // String pkg, String tag, int id, String componentName, int uid, int initialPid, int userId, Notification notification, UserHandle user, long postTime
+        // componentName is a String (flattened ComponentName), not ComponentName object
+        val componentNameString = ComponentName(packageName, "$packageName.MainActivity").flattenToString()
         return StatusBarNotification(
             packageName,
             "test",
             1,
-            componentName,
+            componentNameString,
+            0, // uid
+            0, // initialPid
             0, // userId
-            postTime,
             notification,
             null, // UserHandle
-            0,
-            null,
-            0,
-            null
+            postTime
         )
     }
 
