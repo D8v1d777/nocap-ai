@@ -1,17 +1,15 @@
-name: scam_detector
-description: Android feasibility spike - ONNX Runtime Mobile
-publish_to: 'none'
-version: 1.0.0+1
+name: indian_scam_detector_spike
+description: Feasibility spike for Indian Offline Scam Detector - measures ONNX Runtime performance on Android
+version: 0.1.0
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
-  flutter: '>=3.16.0'
+  sdk: '>=3.2.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  onnxruntime: ^0.5.0
-  intl: ^0.18.0
+  onnxruntime: ^0.5.0+1
+  path_provider: ^2.1.2
 
 dev_dependencies:
   flutter_test:
@@ -20,5 +18,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/models/
