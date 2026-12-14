@@ -18,6 +18,7 @@ Android feasibility spike app setup with GitHub Actions CI
 | `android/local.properties` | ✅ Created - Flutter SDK path |
 | `android/app/src/main/AndroidManifest.xml` | ✅ Created - Manifest with permissions |
 | `android/app/src/main/kotlin/com/example/indian_scam_detector_spike/MainActivity.kt` | ✅ Created - Main activity |
+| `data/real_test_set.json` | ✅ Created - Human-written test set (34 samples, 3 languages) |
 
 ## ONNX Runtime Dart API (verified against package API)
 
@@ -52,11 +53,12 @@ session.close();
 - Working tree: clean
 - Branch: main
 - Files ready for CI
+- Latest commit: 0019abb (test set added)
 
-## Current Status: READY FOR CI BUILD
+## Current Status: CI BUILD TRIGGERED (push to main)
 
 ### Next Steps Required
-1. **Trigger CI**: GitHub → Actions → "Build APK - Feasibility Spike" → "Run workflow"
+1. **Monitor CI**: GitHub → Actions → "Build APK - Feasibility Spike"
 2. **Wait for CI completion** (watch for `scam-detector-spike-apk` artifact)
 3. **Download APK** from GitHub Actions artifacts
 4. **Install on test device** (Samsung Galaxy A12 or equivalent mid-tier Android)
@@ -87,6 +89,6 @@ session.close();
 
 ---
 
-**Changes committed and ready for push to origin/main**
+**Changes committed and pushed to origin/main** (commit 0019abb)
 
-**Next:** Trigger CI build via GitHub Actions, install APK on device, measure and report.
+**Next:** Monitor CI build via GitHub Actions, install APK on device, measure and report.
