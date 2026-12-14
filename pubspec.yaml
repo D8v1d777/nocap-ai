@@ -1,6 +1,6 @@
-name: indian_scam_detector_spike
-description: Feasibility spike for Indian Offline Scam Detector - measures ONNX Runtime performance on Android
-version: 0.1.0
+name: indian_scam_detector
+description: Privacy-first offline scam detector for Indian users - detects UPI fraud, digital arrest scams, loan sharks, fake KYC, and phishing attacks
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -10,6 +10,10 @@ dependencies:
     sdk: flutter
   onnxruntime: ^0.5.0+1
   path_provider: ^2.1.2
+  share_plus: ^7.2.2
+  permission_handler: ^11.0.1
+  image_picker: ^1.0.7
+  flutter_tts: ^3.8.3
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +22,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/
+    - models/
+    - tessdata/
