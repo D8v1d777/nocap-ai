@@ -1,5 +1,7 @@
 # 🇮🇳 Indian Offline Scam Detector
 
+![](./docs/assets/gojo-domain-expansion.gif)
+
 Privacy-first scam detector for Indian users — runs entirely offline on your Android phone.
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/D8v1d777/nocap-ai/releases) [![Latest source](https://img.shields.io/github/last-commit/D8v1d777/nocap-ai/main)](https://github.com/D8v1d777/nocap-ai/tree/main)
@@ -90,16 +92,6 @@ npm run data:test
 export ANDROID_HOME=/path/to/android/sdk
 ```
 
-## ✨ Gojo Domain Expansion
-
-A little developer flair for the offline-first experience:
-
-![Gojo Domain Expansion](./docs/assets/gojo-domain-expansion.gif)
-
-![Gojo Hollow Purple](./docs/assets/gojo-hollow-purple.gif)
-
-_GIF media is included for README decoration and remains separate from the app runtime._
-
 ## 📱 How It Works
 
 1. **Share or paste** a message (SMS, WhatsApp, etc.)
@@ -186,3 +178,5 @@ Apache 2.0 - This project is for educational/portfolio purposes.
 ---
 
 **Ready for AI Application Engineer roles** - Built with Claude Code, optimized for CPU inference, privacy-focused design.
+
+![](./docs/assets/gojo-hollow-purple.gif)
