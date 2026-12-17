@@ -1,6 +1,10 @@
 # 🇮🇳 Indian Offline Scam Detector
 
-Privacy-first scam detector for Indian users - runs entirely offline on your phone.
+Privacy-first scam detector for Indian users — runs entirely offline on your Android phone.
+
+[![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/D8v1d777/nocap-ai/releases) [![Latest source](https://img.shields.io/github/last-commit/D8v1d777/nocap-ai/main)](https://github.com/D8v1d777/nocap-ai/tree/main)
+
+> **Android-first:** NoCap AI is designed to run privately on Android devices, with no cloud upload required for message analysis.
 
 ## 🎯 Problem
 
@@ -49,17 +53,19 @@ Users need a way to verify messages **before** acting on them - without trusting
 
 ## 🚀 Quick Start
 
-### For Users (APK)
-1. Download the latest release from the [releases](releases) page
-2. Enable "Install unknown apps" in Settings → Security
-3. Tap the downloaded APK and install
-4. Open the app, paste or share a message
+### For Users (Android APK)
+1. Download the latest APK from the [GitHub Releases](https://github.com/D8v1d777/nocap-ai/releases) page.
+2. If installing outside Google Play, enable **Install unknown apps** in Settings → Security.
+3. Tap the downloaded APK and install it.
+4. Open NoCap AI, then paste or share a message for an offline verdict.
+
+For the latest source instead of an APK, download the [main-branch ZIP](https://github.com/D8v1d777/nocap-ai/archive/refs/heads/main.zip).
 
 ### For Developers
 ```bash
 # Clone and install dependencies
-git clone https://github.com/yourname/scam-detector.git
-cd scam-detector
+git clone https://github.com/D8v1d777/nocap-ai.git
+cd nocap-ai
 npm install
 
 # Build for web (PWA)
@@ -83,6 +89,16 @@ npm run data:test
 # Set environment variables
 export ANDROID_HOME=/path/to/android/sdk
 ```
+
+## ✨ Gojo Domain Expansion
+
+A little developer flair for the offline-first experience:
+
+![Gojo Domain Expansion](./docs/assets/gojo-domain-expansion.gif)
+
+![Gojo Hollow Purple](./docs/assets/gojo-hollow-purple.gif)
+
+_GIF media is included for README decoration and remains separate from the app runtime._
 
 ## 📱 How It Works
 
@@ -126,7 +142,7 @@ indian-scam-detector/
 
 ## 🎬 Demo Video
 
-[Watch the 3-minute demo](https://github.com/yourname/scam-detector#readme) showing:
+[Watch the 3-minute demo](https://github.com/D8v1d777/nocap-ai#readme) showing:
 - Detecting a fake UPI SMS
 - Analyzing a scam WhatsApp screenshot
 - Results in English, Hindi, and Telugu
