@@ -1,6 +1,8 @@
 # Build outputs
 /android/app/build/
 /build/
+node_modules/
+.parcel-cache/
 /.dart_tool/
 /.flutter-plugins
 /*.lock

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import '../models/scam_result.dart';
 import '../utils/constants.dart';
+import 'rules_engine.dart';
 
 class OnnxService {
   static const MethodChannel _channel = MethodChannel('indian_scam_detector/onnx');
@@ -20,6 +21,7 @@ class OnnxService {
   double _lastLoadTimeMs = 0;
   double _lastInferenceTimeMs = 0;
   int _peakMemoryBytes = 0;
+  StreamSubscription<dynamic>? _progressSubscription;
 
   /// Initialize the ONNX Runtime service
   Future<OnnxInitResult> initialize({String? modelAssetPath}) async {
@@ -38,7 +40,8 @@ class OnnxService {
 
       if (_isInitialized) {
         // Set up progress listener for loading
-        _progressChannel.receiveBroadcastStream().listen((event) {
+        await _progressSubscription?.cancel();
+        _progressSubscription = _progressChannel.receiveBroadcastStream().listen((event) {
           // Handle progress updates if needed
         });
       }
@@ -151,12 +154,17 @@ class OnnxService {
   }
 
   /// Classify text end-to-end (tokenize + inference)
-  Future<ScamResult> classifyText(String text, String language) async {
+  Future<ScamResult> classifyText(
+    String text,
+    String language, {
+    RulesCheckResult? precomputedRules,
+  }) async {
     final totalStopwatch = Stopwatch()..start();
 
-    // First, run rules engine for quick check
+    // Reuse the orchestrator's result when available. This avoids scanning all
+    // regexes twice for every message.
     final rulesEngine = RulesEngine();
-    final rulesResult = rulesEngine.check(text);
+    final rulesResult = precomputedRules ?? rulesEngine.check(text);
 
     // If rules engine gives high-confidence result, return early
     if (rulesResult.verdict == 'scam' && rulesResult.confidence > 0.9) {
@@ -334,6 +342,8 @@ class OnnxService {
   /// Release resources
   Future<void> dispose() async {
     try {
+      await _progressSubscription?.cancel();
+      _progressSubscription = null;
       await _channel.invokeMethod('dispose');
       _isInitialized = false;
       _isModelLoaded = false;

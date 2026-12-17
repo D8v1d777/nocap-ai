@@ -129,7 +129,8 @@ class RulesEngine {
       for (final pattern in patterns) {
         if (pattern.hasMatch(lowerText)) {
           matchedRules.add(key);
-          final category = key.split('_').last;
+          // Keep compound categories such as fake_kyc and upi_fraud intact.
+          final category = key.substring(key.indexOf('_') + 1);
           if (highConfidenceCategories.contains(category)) {
             scamMatches++;
           } else if (mediumConfidenceCategories.contains(category)) {
@@ -172,8 +173,8 @@ class RulesEngine {
     final explanations = <String>[];
 
     for (final rule in result.matchedRules) {
-      final category = rule.split('_').last;
-      final langCode = rule.split('_').first;
+      final separator = rule.indexOf('_');
+      final category = separator == -1 ? rule : rule.substring(separator + 1);
 
       final explanation = _getCategoryExplanation(category, language);
       if (explanation.isNotEmpty) {

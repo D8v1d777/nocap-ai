@@ -31,33 +31,28 @@ class ScamDetectorService {
     List<String> ocrLanguages = const ['eng', 'hin', 'tel'],
   }) async {
     final results = <String, dynamic>{};
-    var overallSuccess = true;
 
     // Initialize Rules Engine (always succeeds, synchronous)
     _rulesEngine.initialize();
     results['rulesEngine'] = true;
 
-    // Initialize ONNX Service
-    final onnxResult = await _onnxService.initialize(modelAssetPath: modelPath);
-    results['onnx'] = onnxResult.success;
-    if (!onnxResult.success) {
-      overallSuccess = false;
-    }
-
-    // Initialize OCR Service
-    final ocrResult = await _ocrService.initialize(
+    // ONNX and OCR are independent native services. Start both immediately so
+    // cold startup is bounded by the slower component instead of their sum.
+    final onnxFuture = _onnxService.initialize(modelAssetPath: modelPath);
+    final ocrFuture = _ocrService.initialize(
       tessDataPath: tessDataPath,
       languages: ocrLanguages,
     );
-    results['ocr'] = ocrResult.success;
-    if (!ocrResult.success) {
-      overallSuccess = false;
-    }
 
-    _isInitialized = overallSuccess;
+    final onnxResult = await onnxFuture;
+    results['onnx'] = onnxResult.success;
+    final ocrResult = await ocrFuture;
+    results['ocr'] = ocrResult.success;
+
+    _isInitialized = onnxResult.success && ocrResult.success;
 
     return DetectorInitResult(
-      success: overallSuccess,
+      success: _isInitialized,
       components: results,
       onnxResult: onnxResult,
       ocrResult: ocrResult,
@@ -179,7 +174,11 @@ class ScamDetectorService {
 
     // Step 2: ML Classification (if ONNX available)
     try {
-      final mlResult = await _onnxService.classifyText(text, language);
+      final mlResult = await _onnxService.classifyText(
+        text,
+        language,
+        precomputedRules: rulesResult,
+      );
 
       // If ML and rules agree on scam, high confidence
       if (mlResult.verdict == VerdictType.scam && rulesResult.verdict == 'scam') {
